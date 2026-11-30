@@ -48,9 +48,9 @@ android {
             // Контакт поддержки.
             buildConfigField("String", "SUPPORT_EMAIL", "\"\"")
             // Ссылка на политику конфиденциальности.
-            buildConfigField("String", "PRIVACY_URL", "\"\"")
+            buildConfigField("String", "PRIVACY_URL", "\"https://raw.githubusercontent.com/plumsoftware/privacy-policy-pool/refs/heads/main/wordline/privacy-policy.md\"")
             // Аудитория: general или children.
-            buildConfigField("String", "AUDIENCE", "\"\"")
+            buildConfigField("String", "AUDIENCE", "\"general\"")
             // Видео с наградой.
             buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"\"")
             // Видео с наградой после уровня.
@@ -62,17 +62,17 @@ android {
             dimension = "store"
             buildConfigField("String", "STORE", "\"huaweiAppGallery\"")
             // Контакт поддержки.
-            buildConfigField("String", "SUPPORT_EMAIL", "\"\"")
+            buildConfigField("String", "SUPPORT_EMAIL", "\"Plumsoftware@yandex.ru\"")
             // Ссылка на политику конфиденциальности.
-            buildConfigField("String", "PRIVACY_URL", "\"\"")
+            buildConfigField("String", "PRIVACY_URL", "\"https://raw.githubusercontent.com/plumsoftware/privacy-policy-pool/refs/heads/main/wordline/privacy-policy.md\"")
             // Аудитория: general или children.
-            buildConfigField("String", "AUDIENCE", "\"\"")
+            buildConfigField("String", "AUDIENCE", "\"general\"")
             // Видео с наградой.
-            buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"\"")
+            buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"R-M-20543524-2\"")
             // Видео с наградой после уровня.
-            buildConfigField("String", "LEVEL_COMPLETE_REWARDED_AD_UNIT_ID", "\"\"")
+            buildConfigField("String", "LEVEL_COMPLETE_REWARDED_AD_UNIT_ID", "\"R-M-20543524-1\"")
             // Межстраничная реклама.
-            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"\"")
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"R-M-20543524-3\"")
         }
     }
     buildTypes {
