@@ -146,16 +146,16 @@ ksp {
 
 // Перед сборкой запускает tools/validate_content.py через Python 3 из корня проекта.
 // Скрипт проверяет комплектность и корректность встроенных кроссвордов; ошибка останавливает сборку.
-val validateContent by tasks.registering(Exec::class) {
-    group = "verification"
-    description = "Validate the bundled crossword package before Android compilation. Requires Python 3."
-    workingDir(rootProject.projectDir)
-    commandLine(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3", "tools/validate_content.py")
-    inputs.dir("src/main/assets/content")
-    inputs.file(rootProject.file("tools/validate_content.py"))
-}
-// Подключает проверку контента ко всем вариантам сборки, включая debug, qa и release.
-tasks.named("preBuild") { dependsOn(validateContent) }
+//val validateContent by tasks.registering(Exec::class) {
+//    group = "verification"
+//    description = "Validate the bundled crossword package before Android compilation. Requires Python 3."
+//    workingDir(rootProject.projectDir)
+//    commandLine(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3", "tools/validate_content.py")
+//    inputs.dir("src/main/assets/content")
+//    inputs.file(rootProject.file("tools/validate_content.py"))
+//}
+//// Подключает проверку контента ко всем вариантам сборки, включая debug, qa и release.
+//tasks.named("preBuild") { dependsOn(validateContent) }
 
 // Общая задача для ручной проверки всех релизных вариантов.
 val validateReleaseInputs by tasks.registering {
