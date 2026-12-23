@@ -1,5 +1,6 @@
 package ru.plumsoftware.wordline.ui.game
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,11 +52,13 @@ fun HomeScreen(
     val completed = snapshot.completions.size
     val active = snapshot.profile?.campaignSessionId?.let(snapshot.sessions::get)
     val finished = completed == campaign.levels.size
+    val backgroundIndex = state.settings.background.coerceIn(0, (completed / 100).coerceAtMost(9))
     val level = active?.levelId ?: (completed + 1).coerceAtMost(campaign.levels.size)
     val claimedGift = "gift:${snapshot.world.effectiveDate}" in snapshot.world.claims
     HomeScene(
         coins = snapshot.profile?.coins ?: 0,
         level = level,
+        background = selectedSceneArtwork(state, backgroundResources[backgroundIndex]),
         progress = if (finished) 1f else (completed % 100) / 100f,
         giftClaimed = claimedGift,
         busy = state.busy,
@@ -75,6 +77,7 @@ fun HomeScreen(
 private fun HomeScene(
     coins: Long,
     level: Int,
+    @DrawableRes background: Int,
     progress: Float,
     giftClaimed: Boolean,
     busy: Boolean,
@@ -87,7 +90,7 @@ private fun HomeScene(
     collection: () -> Unit = {},
 ) {
     val topClearance=gameHeaderClearance()
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val scale = maxWidth.value / 327f
         val fontScale = LocalDensity.current.fontScale
         val sceneHeight = maxOf(maxHeight, (555f * scale * fontScale).dp)
@@ -99,6 +102,12 @@ private fun HomeScene(
             fun frame(x: Float, y: Float, width: Float, h: Float) = Modifier
                 .offset(x = sceneWidth * (x / 327f), y = height * (y / 555f))
                 .size(sceneWidth * (width / 327f), height * (h / 555f))
+
+            AnimatedScenery(
+                background,
+                Modifier.fillMaxSize(),
+                topFraction = if (background == R.drawable.game_lake_day) .228f else 0f,
+            )
 
             HomeSurface(frame(161f, 15f, 100f, 39f).offset(y=topClearance), 21f * scale, "Баланс: $coins монет", wallet) {
                 Row(Modifier.fillMaxSize().padding(horizontal = (5 * scale).dp), verticalAlignment = Alignment.CenterVertically) {
@@ -200,7 +209,7 @@ private fun HomePreview() {
     GameTheme(highContrast = false) {
         HubFrame(AppState(),"home",{}, {}) {contentModifier ->
             Box(contentModifier) {
-                HomeScene(240, 24, .67f, false, false,
+                HomeScene(240, 24, R.drawable.journey_altai, .67f, false, false,
                     {}, {}, {}, {}, {}, {})
             }
 
