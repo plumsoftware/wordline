@@ -1,18 +1,15 @@
 package ru.plumsoftware.wordline.ui.game
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,28 +19,19 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.plumsoftware.wordline.R
-import ru.plumsoftware.wordline.game.locationNames
 import java.text.NumberFormat
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private val HomeInk = Color(0xFF061638)
 private val HomePaper = listOf(Color(0xFFFFFBE9), Color(0xFFFFEBC2))
@@ -64,14 +52,11 @@ fun HomeScreen(
     val completed = snapshot.completions.size
     val active = snapshot.profile?.campaignSessionId?.let(snapshot.sessions::get)
     val finished = completed == campaign.levels.size
-    val location = (completed / 100).coerceAtMost(9)
     val level = active?.levelId ?: (completed + 1).coerceAtMost(campaign.levels.size)
     val claimedGift = "gift:${snapshot.world.effectiveDate}" in snapshot.world.claims
     HomeScene(
         coins = snapshot.profile?.coins ?: 0,
         level = level,
-        location = locationNames[location],
-        background = selectedSceneArtwork(state, backgroundResources[state.settings.background.coerceIn(0, (completed / 100).coerceAtMost(9))]),
         progress = if (finished) 1f else (completed % 100) / 100f,
         giftClaimed = claimedGift,
         busy = state.busy,
@@ -90,8 +75,6 @@ fun HomeScreen(
 private fun HomeScene(
     coins: Long,
     level: Int,
-    location: String,
-    @DrawableRes background: Int,
     progress: Float,
     giftClaimed: Boolean,
     busy: Boolean,
@@ -104,7 +87,7 @@ private fun HomeScene(
     collection: () -> Unit = {},
 ) {
     val topClearance=gameHeaderClearance()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         val scale = maxWidth.value / 327f
         val fontScale = LocalDensity.current.fontScale
         val sceneHeight = maxOf(maxHeight, (555f * scale * fontScale).dp)
@@ -116,8 +99,6 @@ private fun HomeScene(
             fun frame(x: Float, y: Float, width: Float, h: Float) = Modifier
                 .offset(x = sceneWidth * (x / 327f), y = height * (y / 555f))
                 .size(sceneWidth * (width / 327f), height * (h / 555f))
-
-            HomeBackdrop(background)
 
             HomeSurface(frame(161f, 15f, 100f, 39f).offset(y=topClearance), 21f * scale, "Баланс: $coins монет", wallet) {
                 Row(Modifier.fillMaxSize().padding(horizontal = (5 * scale).dp), verticalAlignment = Alignment.CenterVertically) {
@@ -136,13 +117,16 @@ private fun HomeScene(
             }
 
             HubFeatureShortcuts(frame(10f,72f,307f,57f).offset(y=topClearance/2),scale)
-            LocationRibbon(location,frame(6f,151f,315f,82f))
-            HomeSurface(frame(62f, 238f, 205f, 57f), 32f * scale, "Уровень $level. Карта пути", map) {
-                Column(Modifier.fillMaxSize().padding(horizontal = (18 * scale).dp, vertical = (6 * scale).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Уровень $level", color = HomeInk, fontWeight = FontWeight.Black, fontSize = (18 * scale).sp, lineHeight = (21 * scale).sp)
-                    Spacer(Modifier.weight(1f))
+            HomeSurface(frame(8f, 10f, 144f, 49f).offset(y = topClearance), 21f * scale, onClick = map) {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = (12 * scale).dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("Уровень $level", color = HomeInk, fontWeight = FontWeight.Black, fontSize = (16 * scale).sp)
+                    Spacer(Modifier.height((3 * scale).dp))
                     Box(
-                        Modifier.fillMaxWidth().height((15 * scale).dp)
+                        Modifier.fillMaxWidth().height((8 * scale).dp)
                             .clip(RoundedCornerShape(50)).background(Color(0xFFE3DCCB))
                             .border((1.5f * scale).dp, Color(0xFFB6AF9F), RoundedCornerShape(50))
                             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f) },
@@ -150,11 +134,10 @@ private fun HomeScene(
                         Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).clip(RoundedCornerShape(50))
                             .background(Brush.verticalGradient(listOf(Color(0xFF5BEB62), Color(0xFF009A42)))))
                     }
-                    Spacer(Modifier.height((3 * scale).dp))
                 }
             }
             Box(
-                frame(44f, 318f, 242f, 66f)
+                Modifier.align(Alignment.Center).size(sceneWidth * (242f / 327f), height * (66f / 555f))
                     .shadow((5 * scale).dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
                     .background(Brush.verticalGradient(listOf(Color(0xFF6AF17B), Color(0xFF05B947), Color(0xFF00863D))))
@@ -193,11 +176,6 @@ private fun HomeScene(
 }
 
 @Composable
-private fun HomeBackdrop(@DrawableRes resource: Int) {
-    AnimatedScenery(resource,Modifier.fillMaxSize(),topFraction=if(resource==R.drawable.game_lake_day) .228f else 0f)
-}
-
-@Composable
 private fun HomeSurface(
     modifier: Modifier,
     corner: Float,
@@ -222,7 +200,7 @@ private fun HomePreview() {
     GameTheme(highContrast = false) {
         HubFrame(AppState(),"home",{}, {}) {contentModifier ->
             Box(contentModifier) {
-                HomeScene(240, 24, "Алтайское озеро", R.drawable.journey_altai, .67f, false, false,
+                HomeScene(240, 24, .67f, false, false,
                     {}, {}, {}, {}, {}, {})
             }
 

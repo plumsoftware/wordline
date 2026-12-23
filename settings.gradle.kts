@@ -35,5 +35,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Соедини слова"
+rootProject.name = "Слова"
 include(":app")

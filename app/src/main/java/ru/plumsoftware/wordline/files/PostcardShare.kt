@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.*
 import androidx.core.content.FileProvider
 import ru.plumsoftware.wordline.BuildConfig
+import ru.plumsoftware.wordline.R
 import java.io.File
 
 fun postcardBytes(context: Context,drawable: Int,title: String): ByteArray {
@@ -14,7 +15,7 @@ fun postcardBytes(context: Context,drawable: Int,title: String): ByteArray {
         drawColor(Color.rgb(255,248,232));drawBitmap(original,0f,0f,null)
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=Color.rgb(16,34,63);textSize=30f;typeface=Typeface.create(Typeface.SANS_SERIF,Typeface.BOLD)}
         drawText(title,24f,original.height+44f,paint)
-        paint.textSize=22f;drawText("Соедини слова — кроссворды",24f,original.height+86f,paint)
+        paint.textSize=22f;drawText(context.getString(R.string.app_name),24f,original.height+86f,paint)
     }
     val bytes=java.io.ByteArrayOutputStream().use {require(output.compress(Bitmap.CompressFormat.PNG,100,it));it.toByteArray()}
     original.recycle();output.recycle()
