@@ -17,8 +17,8 @@ android {
         applicationId = "ru.plumsoftware.wordline"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -114,6 +114,11 @@ dependencies {
     // Firebase Cloud Messaging принимает push-сообщения; обработчик — WordLineMessagingService.
     implementation(libs.firebase.messaging)
     implementation(libs.yandex.ads)
+    implementation(libs.yandex.mediation.liftoff)
+    implementation(libs.yandex.mediation.vk)
+    implementation(libs.yandex.mediation.inmobi)
+    implementation(libs.yandex.mediation.bigo)
+    implementation(libs.yandex.mediation.mintegral)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

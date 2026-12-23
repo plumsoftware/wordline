@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -134,7 +133,7 @@ internal fun PlayScene(
                 Balance(state.snapshot?.profile?.coins ?: 0)
                 if(bonusToast.isNotEmpty()) ReferenceText(bonusToast,Modifier.fillMaxWidth(),22f)
                 if(!online) OfflineNotice(Modifier.fillMaxWidth(),scale)
-                ZoomableCrossword(level, session, selection, state.settings.largeLetters,
+                ReferenceBoard(level, session, selection, state.settings.largeLetters,
                     Modifier.fillMaxWidth().height((level.rows * (26 * fontScale + 16)).dp.coerceAtMost(300.dp)),
                     minimumTile = (26 * fontScale + 16).dp)
                 PlaySurface(Modifier.fillMaxWidth().heightIn(min = 48.dp).graphicsLayer {scaleX=bonusPulse.value;scaleY=bonusPulse.value}, onClick = onBonus, enabled = enabled) {
@@ -188,13 +187,14 @@ internal fun PlayScene(
             }
         }
         val boardTop = boardStart
-        val boardHeight = (maxHeight - boardTop - wheelBottom - wheel - ((if(selection.isNotEmpty()) 48 else 30) * scale).dp).coerceAtLeast(60.dp)
+        // Reserve room for the current word so typing doesn't resize the crossword.
+        val boardHeight = (maxHeight - boardTop - wheelBottom - wheel - (48 * scale).dp).coerceAtLeast(60.dp)
         if (wide) {
             // The two-column fallback keeps both input and tools usable in short windows.
             Row(Modifier.fillMaxSize().padding(top = 80.dp+topClearance, start = 16.dp, end = 16.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                ZoomableCrossword(level, session, selection, state.settings.largeLetters, Modifier.weight(1f).fillMaxHeight(),
-                    minimumTile = 28.dp)
+                ReferenceBoard(level, session, selection, state.settings.largeLetters,
+                    Modifier.weight(1f).fillMaxHeight(), minimumTile = 28.dp)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LetterWheel(level, session, state.settings.tapInput, state.settings.largeLetters, enabled, inputEpoch,
                         onSubmit, onShuffle, onDragging, Modifier.weight(1f), onSelectionChange = { selection = it })
@@ -208,8 +208,8 @@ internal fun PlayScene(
                 }
             }
         } else {
-            ZoomableCrossword(level, session, selection, state.settings.largeLetters,
-                Modifier.align(Alignment.TopCenter).padding(top = boardTop).fillMaxWidth().height(boardHeight))
+            ReferenceBoard(level, session, selection, state.settings.largeLetters,
+                Modifier.align(Alignment.TopCenter).padding(top = boardTop).fillMaxWidth().height(boardHeight), minimumTile = 28.dp)
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = wheelBottom).size(wheel)) {
                 LetterWheel(level, session, state.settings.tapInput, state.settings.largeLetters, enabled, inputEpoch,
                     onSubmit, onShuffle, { dragging = it; onDragging(it) }, Modifier.fillMaxSize(), onSelectionChange = { selection = it })
@@ -263,49 +263,6 @@ internal fun PlayScene(
         }
     }
 }
-
-@Composable
-internal fun ReferenceBoard(level: Level, session: Session, selection: String, large: Boolean, modifier: Modifier,
-                            minimumTile: Dp = 0.dp) {
-    val visible = remember(level, session.solved, session.revealed) { visibleCells(level, session) }
-    val history=remember(session.id) {BoardRevealHistory(visible)}
-    val revealRanks=remember(session.id,visible) {
-        val fresh=visible-history.cells
-        history.cells=visible
-        level.slots.flatMap {it.cells}.map {it.key}.distinct().filter {it in fresh}.withIndex().associate {it.value to it.index}
-    }
-    val cells = remember(level) { level.cells }
-    val fontScale = LocalDensity.current.fontScale
-    val highlighted = remember(level, selection) { level.slots.filter { it.word == selection }.flatMap { it.cells }.toSet() }
-    val description = level.slots.joinToString(". ") { slot ->
-        slot.cells.mapIndexed { i, cell -> if (cell.key in visible) slot.word[i].toString() else "пропуск" }.joinToString(" ")
-    }
-    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
-        val tile = minOf((maxWidth - 24.dp) / level.columns, maxHeight / level.rows, maxWidth * (44f / 327f)).coerceAtLeast(minimumTile)
-        Box(if (minimumTile > 0.dp) Modifier.horizontalScroll(rememberScrollState()).verticalScroll(rememberScrollState()) else Modifier) {
-        Column(Modifier.clearAndSetSemantics { contentDescription = description }) {
-            repeat(level.rows) { row ->
-                Row {
-                    repeat(level.columns) { column ->
-                        val cell = Cell(row, column)
-                        Box(Modifier.size(tile), contentAlignment = Alignment.Center) {
-                            cells[cell]?.let { letter ->
-                                PlaySurface(Modifier.fillMaxSize().padding(1.dp), tile * .23f,
-                                    colors = if (cell in highlighted) PlayMint else PlayPaper) {
-                                    if (cell.key in visible || cell in highlighted) AnimatedCrosswordLetter(letter,revealRanks[cell.key],Modifier.fillMaxSize(),
-                                        if (fontScale > 1.15f) (if (large) 30f else 26f) else tile.value * if (large) .86f else .75f)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        }
-    }
-}
-
-private class BoardRevealHistory(var cells: Set<String>)
 
 @Composable
 private fun PlayHints(session: Session, economy: Economy, enabled: Boolean, scale: Float, select: (Hint) -> Unit, stacked: Boolean = false, compact: Boolean = false) {

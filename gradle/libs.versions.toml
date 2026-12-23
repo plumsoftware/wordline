@@ -13,13 +13,18 @@ room = "2.8.4"
 datastore = "1.2.0"
 navigation = "2.9.7"
 jsonTest = "20240303"
-yandexAds = "8.8.0"
+yandexAds = "8.8.1"
 googleGmsGoogleServices = "4.6.0"
 firebaseMessaging = "26.0.2"
 
 [libraries]
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version = "2.10.5" }
 yandex-ads = { module = "com.yandex.android:mobileads", version.ref = "yandexAds" }
+yandex-mediation-liftoff = { module = "com.yandex.ads.mediation:mobileads-vungle", version = "7.7.9.2" }
+yandex-mediation-vk = { module = "com.yandex.ads.mediation:mobileads-mytarget", version = "5.51.2.5" }
+yandex-mediation-inmobi = { module = "com.yandex.ads.mediation:mobileads-inmobi", version = "11.4.1.4" }
+yandex-mediation-bigo = { module = "com.yandex.ads.mediation:mobileads-bigoads", version = "6.2.0.2" }
+yandex-mediation-mintegral = { module = "com.yandex.ads.mediation:mobileads-mintegral", version = "17.1.81.4" }
 json-test = { module = "org.json:json", version.ref = "jsonTest" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
