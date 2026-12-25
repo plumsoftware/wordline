@@ -1,218 +1,84 @@
 package ru.plumsoftware.wordline.ui.game
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import ru.plumsoftware.wordline.R
-import java.text.NumberFormat
-import java.util.Locale
-
-private val HomeInk = Color(0xFF061638)
-private val HomePaper = listOf(Color(0xFFFFFBE9), Color(0xFFFFEBC2))
 
 @Composable
-fun HomeScreen(
-    state: AppState,
-    play: () -> Unit,
-    map: () -> Unit,
-    settings: () -> Unit,
-    tasks: () -> Unit,
-    gift: () -> Unit,
-    wallet: () -> Unit,
-    collection: () -> Unit = {},
-) {
+fun HomeScreen(state: AppState, play: () -> Unit, map: () -> Unit, settings: () -> Unit,
+               tasks: () -> Unit, gift: () -> Unit, wallet: () -> Unit, collection: () -> Unit = {}) {
     val snapshot = requireNotNull(state.snapshot)
     val campaign = requireNotNull(state.campaign)
-    val completed = snapshot.completions.size
-    val active = snapshot.profile?.campaignSessionId?.let(snapshot.sessions::get)
-    val finished = completed == campaign.levels.size
-    val backgroundIndex = state.settings.background.coerceIn(0, (completed / 100).coerceAtMost(9))
-    val level = active?.levelId ?: (completed + 1).coerceAtMost(campaign.levels.size)
-    val claimedGift = "gift:${snapshot.world.effectiveDate}" in snapshot.world.claims
-    HomeScene(
-        coins = snapshot.profile?.coins ?: 0,
-        level = level,
-        background = selectedSceneArtwork(state, backgroundResources[backgroundIndex]),
-        progress = if (finished) 1f else (completed % 100) / 100f,
-        giftClaimed = claimedGift,
-        busy = state.busy,
-        play = if (finished && active == null) map else play,
-        map = map,
-        settings = settings,
-        tasks = tasks,
-        gift = gift,
-        wallet = wallet,
-        collection = collection,
-    )
-}
-
-/** S02: full composition, including its three destinations. */
-@Composable
-private fun HomeScene(
-    coins: Long,
-    level: Int,
-    @DrawableRes background: Int,
-    progress: Float,
-    giftClaimed: Boolean,
-    busy: Boolean,
-    play: () -> Unit,
-    map: () -> Unit,
-    settings: () -> Unit,
-    tasks: () -> Unit,
-    gift: () -> Unit,
-    wallet: () -> Unit,
-    collection: () -> Unit = {},
-) {
-    val topClearance=gameHeaderClearance()
+    val hub = LocalHubNavigation.current
+    val active = snapshot.profile?.campaignSessionId?.let(snapshot.sessions::get)?.takeUnless { it.completed }
+    val level = active?.levelId ?: (snapshot.completions.size + 1).coerceAtMost(campaign.levels.size)
+    val index = ((level - 1) / 100).coerceAtMost(9)
+    val art = Redesign.world(index)
+    val total = campaign.levels.count { (it.id - 1) / 100 == index }
+    val completed = snapshot.completions.keys.count { (it - 1) / 100 == index }
+    val world = snapshot.world
+    val rewardReady = "gift:${world.effectiveDate}" !in world.claims ||
+        ru.plumsoftware.wordline.game.tasks(world, world.effectiveDate, snapshot.completions.size == campaign.levels.size)
+            .any { it.progress >= it.target && "task:${world.effectiveDate}:${it.id}" !in world.claims }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scale = maxWidth.value / 327f
-        val fontScale = LocalDensity.current.fontScale
-        val sceneHeight = maxOf(maxHeight, (555f * scale * fontScale).dp)
-        BoxWithConstraints(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).height(sceneHeight),
-        ) {
-            val sceneWidth = maxWidth
-            val height = maxHeight
-            fun frame(x: Float, y: Float, width: Float, h: Float) = Modifier
-                .offset(x = sceneWidth * (x / 327f), y = height * (y / 555f))
-                .size(sceneWidth * (width / 327f), height * (h / 555f))
-
-            AnimatedScenery(
-                background,
-                Modifier.fillMaxSize(),
-                topFraction = if (background == R.drawable.game_lake_day) .228f else 0f,
-            )
-
-            HomeSurface(frame(161f, 15f, 100f, 39f).offset(y=topClearance), 21f * scale, "Баланс: $coins монет", wallet) {
-                Row(Modifier.fillMaxSize().padding(horizontal = (5 * scale).dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(painterResource(R.drawable.item_coin), null, Modifier.size((32 * scale).dp))
-                    Text(
-                        NumberFormat.getIntegerInstance(Locale.forLanguageTag("ru")).format(coins),
-                        Modifier.weight(1f), color = HomeInk, fontSize = (21 * scale).sp,
-                        fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 1,
-                    )
-                }
-            }
-            Box(frame(270f, 10f, 49f, 49f).offset(y=topClearance).clickable(role = Role.Button, onClickLabel = "Настройки", onClick = settings), contentAlignment = Alignment.Center) {
-                HomeSurface(Modifier.size((43 * scale).dp, (39 * scale).dp), 15f * scale) {
-                    Icon(painterResource(R.drawable.settings_hq), "Настройки", Modifier.padding((6 * scale).dp).fillMaxSize(), tint = Color.Unspecified)
-                }
-            }
-
-            HubFeatureShortcuts(frame(10f,72f,307f,57f).offset(y=topClearance/2),scale)
-            HomeSurface(frame(8f, 10f, 144f, 49f).offset(y = topClearance), 21f * scale, onClick = map) {
-                Column(
-                    Modifier.fillMaxSize().padding(horizontal = (12 * scale).dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text("Уровень $level", color = HomeInk, fontWeight = FontWeight.Black, fontSize = (16 * scale).sp)
-                    Spacer(Modifier.height((3 * scale).dp))
-                    Box(
-                        Modifier.fillMaxWidth().height((8 * scale).dp)
-                            .clip(RoundedCornerShape(50)).background(Color(0xFFE3DCCB))
-                            .border((1.5f * scale).dp, Color(0xFFB6AF9F), RoundedCornerShape(50))
-                            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f) },
-                    ) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).clip(RoundedCornerShape(50))
-                            .background(Brush.verticalGradient(listOf(Color(0xFF5BEB62), Color(0xFF009A42)))))
-                    }
-                }
-            }
-            Box(
-                Modifier.align(Alignment.Center).size(sceneWidth * (242f / 327f), height * (66f / 555f))
-                    .shadow((5 * scale).dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50))
-                    .background(Brush.verticalGradient(listOf(Color(0xFF6AF17B), Color(0xFF05B947), Color(0xFF00863D))))
-                    .border((3 * scale).dp, Color(0xFFFFFDEB), RoundedCornerShape(50))
-                    .clickable(enabled = !busy, role = Role.Button, onClick = play),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Играть", color = Color.White, fontSize = (37 * scale).sp, fontWeight = FontWeight.Black,
-                    style = TextStyle(shadow = Shadow(Color(0x6631673C), Offset(0f, 2f), 2f)))
-            }
-            HomeSurface(frame(91f,394f,145f,40f),23f*scale,"Карта",map,enabled=!busy) {
-                ReferenceText("Карта",Modifier.fillMaxSize(),23*scale,maxLines=1)
-            }
-            HomeSurface(frame(22f,446f,134f,91f),24f*scale,"Задание дня",tasks,enabled=!busy) {
-                Column(Modifier.fillMaxSize().padding(top=(3*scale).dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Box(Modifier.height((46*scale).dp).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                        Image(painterResource(R.drawable.home_tasks),null,Modifier.size((39*scale).dp))
-                    }
-                    ReferenceText("Задание\nдня",Modifier.fillMaxWidth(),19*scale)
-                }
-            }
-            HomeSurface(frame(171f,446f,135f,91f),24f*scale,if(giftClaimed) "Подарок получен" else "Подарок",gift,enabled=!busy) {
-                Column(Modifier.fillMaxSize().padding(top=(3*scale).dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Box(Modifier.height((46*scale).dp).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                        Box(Modifier.size((46*scale).dp)) {
-                            AnimatedRewardImage(painterResource(if(giftClaimed) R.drawable.gift_opened_original else R.drawable.item_gift_hq),null,Modifier.fillMaxSize(),animate=!giftClaimed)
-                            NewContentDot(LocalNotices.current.gift.isNotEmpty(),Modifier.align(Alignment.TopEnd))
+        // Sea is a quiet surround; the transparent island remains a separate decorative layer.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF007D98), Color(0xFF00A2AF), Color(0xFF007F89)))))
+        val density = LocalDensity.current
+        val safeHeight = with(density) { (WindowInsets.safeDrawing.getTop(this) + WindowInsets.safeDrawing.getBottom(this)).toDp() }
+        val heroHeight = (maxHeight - safeHeight - 400.dp).coerceIn(100.dp, 300.dp)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PlaySurface(Modifier.weight(1f).heightIn(min = 48.dp), 24.dp, onClick = { hub.go("achievements") }) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(30.dp)) {
+                            Image(painterResource(R.drawable.redesign_ic_trophy), null, Modifier.fillMaxSize())
+                            NewContentDot(LocalNotices.current.achievements.isNotEmpty(), Modifier.align(Alignment.TopEnd))
                         }
+                        ReferenceText("Достижения", Modifier.weight(1f), 16f)
                     }
-                    ReferenceText(if(giftClaimed) "Получен" else "Подарок",Modifier.fillMaxWidth(),20*scale)
+                }
+                RedesignCoins(snapshot.profile?.coins ?: 0, onClick = wallet)
+                Box(Modifier.size(48.dp).clickable(onClickLabel = "Настройки", onClick = settings), contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.redesign_ic_settings), "Настройки", Modifier.size(39.dp))
                 }
             }
-
-        }
-    }
-}
-
-@Composable
-private fun HomeSurface(
-    modifier: Modifier,
-    corner: Float,
-    description: String? = null,
-    onClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(corner.dp)
-    Box(
-        modifier.shadow(3.dp, shape).clip(shape).background(Brush.verticalGradient(HomePaper))
-            .border(1.dp, Color(0xFFFFFCEB), shape)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
-            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier),
-        content = content,
-    )
-}
-
-@Preview(name = "S02 — 327 × 627", widthDp = 327, heightDp = 627)
-@Composable
-private fun HomePreview() {
-    GameTheme(highContrast = false) {
-        HubFrame(AppState(),"home",{}, {}) {contentModifier ->
-            Box(contentModifier) {
-                HomeScene(240, 24, R.drawable.journey_altai, .67f, false, false,
-                    {}, {}, {}, {}, {}, {})
+            Image(painterResource(art.hero), null, Modifier.fillMaxWidth().height(heroHeight), contentScale = ContentScale.Fit)
+            PlaySurface(Modifier.fillMaxWidth(.9f).heightIn(min = 60.dp), 30.dp, onClick = map) {
+                ReferenceText(art.title, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), 27f, maxLines = 2)
             }
-
+            RedesignProgress(completed, total, Modifier.fillMaxWidth(.68f).height(28.dp))
+            RedesignButton("Играть", Modifier.fillMaxWidth(.82f).heightIn(min = 80.dp), "Уровень $level",
+                enabled = !state.busy, onClick = if (completed == total && active == null) map else play)
+            Row(Modifier.heightIn(min = 48.dp).clickable(enabled = !state.busy) { hub.go("freePlay") }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Image(painterResource(R.drawable.redesign_ic_shuffle), null, Modifier.size(26.dp))
+                Text("Свободная игра", color = Redesign.onGreen, fontWeight = FontWeight.ExtraBold)
+            }
+            PlaySurface(Modifier.fillMaxWidth(.94f).heightIn(min = 64.dp), 26.dp, enabled = !state.busy, onClick = tasks) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Image(painterResource(R.drawable.redesign_ic_daily_tasks), null, Modifier.size(44.dp))
+                    ReferenceText("Задания дня", Modifier.weight(1f), 23f)
+                    NewContentDot(rewardReady)
+                    ReferenceText("›", size = 30f)
+                }
+            }
         }
     }
 }

@@ -41,7 +41,7 @@ internal fun ReferenceBoard(
     val description = level.slots.joinToString(". ") { slot ->
         slot.cells.mapIndexed { i, cell -> if (cell.key in visible) slot.word[i].toString() else "пропуск" }.joinToString(" ")
     }
-    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val tile = minOf(
             (maxWidth - 24.dp) / level.columns,
             maxHeight / level.rows,
@@ -62,9 +62,9 @@ internal fun ReferenceBoard(
                                 Box(Modifier.size(tile), contentAlignment = Alignment.Center) {
                                     cells[cell]?.let { letter ->
                                         PlaySurface(Modifier.fillMaxSize().padding(1.dp), tile * .23f,
-                                            colors = if (cell in highlighted) PlayMint else PlayPaper) {
-                                            if (cell.key in visible || cell in highlighted) AnimatedCrosswordLetter(letter,revealRanks[cell.key],Modifier.fillMaxSize(),
-                                                if (fontScale > 1.15f) (if (large) 30f else 26f) else tile.value * if (large) .86f else .75f)
+                                            colors = if (cell.key in visible) Redesign.green else if (cell in highlighted) Redesign.yellow else PlayPaper) {
+                                            if (cell.key in visible) AnimatedCrosswordLetter(letter,revealRanks[cell.key],Modifier.fillMaxSize(),
+                                                if (fontScale > 1.15f) (if (large) 30f else 26f) else tile.value * if (large) .86f else .75f, color = Redesign.onGreen)
                                         }
                                     }
                                 }

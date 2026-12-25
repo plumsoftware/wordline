@@ -89,7 +89,7 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
     suspend fun start(levelId: Int? = null, replay: Boolean = false): String = exclusive {
         day()
         val profile=requireNotNull(dao.profile())
-        if(levelId==null && !replay) profile.campaignSessionId?.let {if(dao.session(it)!=null) return@exclusive it}
+        if(levelId==null && !replay) profile.campaignSessionId?.let {if(dao.session(it)?.toDomain()?.completed==false) return@exclusive it}
         val level=if(levelId==null) campaign.levels.firstOrNull {dao.completion(it.id)==null} else campaign.levels.firstOrNull {it.id==levelId}
         requireNotNull(level) {"Кампания пройдена"}
         require(level.id==1 || dao.completion(level.id-1)!=null) {"Сначала пройдите предыдущий уровень"}
@@ -98,6 +98,31 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
         if(dao.session(id)==null) dao.save(Session(id,level.id,replay,order=level.letters.indices.toList()).toRow())
         if(!replay) dao.save(requireNotNull(dao.profile()).copy(campaignSessionId=id))
         id
+    }
+    /** Practice reuses authored content and replay economics; it never replaces campaign/daily saves. */
+    suspend fun startFree(minLetters: Int, maxLetters: Int): String = exclusive {
+        day()
+        require(minLetters in 3..7 && maxLetters in minLetters..7)
+        val prefix = "free-$minLetters-$maxLetters-"
+        val sessions = dao.sessions().map { it.toDomain() }.filter { it.mode == Mode.FREE && it.id.startsWith(prefix) }
+        sessions.firstOrNull { !it.completed }?.let { return@exclusive it.id }
+        val old = sessions.lastOrNull()
+        val id = prefix + UUID.randomUUID().toString()
+        val completed = dao.completions().map { it.levelId }.toSet()
+        val candidates = campaign.levels.filter { it.id in completed && it.letters.size in minLetters..maxLetters }
+        require(candidates.isNotEmpty()) { "Сначала пройди уровень с таким количеством букв" }
+        val level = candidates.filter { it.id != old?.levelId }.ifEmpty { candidates }.random()
+        dao.save(Session(id, level.id, replay = true, order = level.letters.indices.toList(), mode = Mode.FREE).toRow())
+        id
+    }
+    suspend fun restart(id: String) = exclusive {
+        val session = requireNotNull(dao.session(id)).toDomain()
+        require(!session.completed) { "Уровень уже завершён" }
+        val accounted = session.creditedWords + campaign.levelFor(session).slots
+            .filter { it.id in session.solved }.map { it.word } + session.bonus
+        // Keep paid history and bonus receipts; restarting must never refund or multiply rewards.
+        dao.save(session.copy(solved = emptySet(), revealed = emptySet(), creditedWords = accounted,
+            revision = session.revision + 1).toRow())
     }
     suspend fun tutorial(): String = exclusive {
         val id="tutorial";val level=campaign.levels.first()
@@ -133,7 +158,7 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
     }
     private suspend fun finish(s: Session, w: World): Pair<Session,World> {
         if(!s.completed) return s to w
-        if(s.mode==Mode.TUTORIAL) return s.copy(reward=0) to w
+        if(s.mode==Mode.TUTORIAL || s.mode==Mode.FREE) return s.copy(reward=0) to w
         var world=w;var reward=0L
         if(s.mode==Mode.CAMPAIGN) {
             val old=dao.completion(s.levelId)
@@ -167,7 +192,7 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
         if(result.session!=s) {
             record(operationId,"word",id,0)
             val changed=result.session.solved-s.solved
-            val addedWords=level.slots.filter {it.id in changed}.map {it.word}+(result.session.bonus-s.bonus)
+            val addedWords=(level.slots.filter {it.id in changed}.map {it.word}+(result.session.bonus-s.bonus)).filterNot {it in s.creditedWords}
             val extra=result.session.bonus.size-s.bonus.size
             if(!s.replay && s.mode!=Mode.TUTORIAL) {
                 w=w.withDay(w.effectiveDate) {it.copy(words=it.words+addedWords.size,bonus=it.bonus+extra)}
@@ -183,7 +208,7 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
                     record("bonus-complete:$id","bonus-complete",id,economy.chest)
                 }
             }
-            val (next,world)=finish(result.session.copy(revision=s.revision+1),w)
+            val (next,world)=finish(result.session.copy(revision=s.revision+1,creditedWords=s.creditedWords+addedWords),w)
             dao.save(next.toRow());save(world)
         }
         when(result.answer) {

@@ -1,0 +1,39 @@
+﻿file,width_px,height_px,alpha_channel,size_bytes,purpose
+assets/atlases/heroes_3x2.png,1536,1024,yes,3087825,Оригинальный сгенерированный лист для извлечения/сравнения
+assets/atlases/icons_4x4.png,1263,1246,yes,1594847,Оригинальный сгенерированный лист для извлечения/сравнения
+assets/atlases/worlds_01_03.png,1536,1024,no,2985534,Оригинальный сгенерированный лист для извлечения/сравнения
+assets/atlases/worlds_04_06.png,1536,1024,no,3340881,Оригинальный сгенерированный лист для извлечения/сравнения
+assets/backgrounds/01_cozy_bay.png,512,1024,no,939971,"PNG фон без UI; отдельный слой, тестировать кадрирование"
+assets/backgrounds/02_sakura_garden.png,512,1024,no,991625,"PNG фон без UI; отдельный слой, тестировать кадрирование"
+assets/backgrounds/03_snowy_valley.png,512,1024,no,971467,"PNG фон без UI; отдельный слой, тестировать кадрирование"
+assets/backgrounds/04_autumn_forest.png,512,1024,no,1115847,"PNG фон без UI; отдельный слой, тестировать кадрирование"
+assets/backgrounds/05_lavender_hill.png,512,1024,no,1005042,"PNG фон без UI; отдельный слой, тестировать кадрирование"
+assets/backgrounds/06_tropical_island.png,512,1024,no,1044655,"PNG фон без UI; отдельный слой, тестировать кадрирование"
+assets/heroes/01_cozy_bay.png,512,512,yes,515954,Миниатюра мира для главной/карточек; проверить alpha и края
+assets/heroes/02_sakura_garden.png,512,512,yes,548915,Миниатюра мира для главной/карточек; проверить alpha и края
+assets/heroes/03_snowy_valley.png,512,512,yes,512281,Миниатюра мира для главной/карточек; проверить alpha и края
+assets/heroes/04_autumn_forest.png,512,512,yes,558493,Миниатюра мира для главной/карточек; проверить alpha и края
+assets/heroes/05_lavender_hill.png,512,512,yes,546668,Миниатюра мира для главной/карточек; проверить alpha и края
+assets/heroes/06_tropical_island.png,512,512,yes,534522,Миниатюра мира для главной/карточек; проверить alpha и края
+assets/icons/check.png,316,311,yes,110749,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/chest.png,316,311,yes,132621,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/coin.png,316,312,yes,102233,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/daily_tasks.png,315,311,yes,124304,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/extra_words.png,315,312,yes,110072,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/gift.png,316,311,yes,104052,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/hint_letter.png,316,312,yes,87534,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/hint_target.png,316,312,yes,131729,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/lock.png,315,311,yes,88796,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/pause.png,316,312,yes,65334,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/play.png,316,312,yes,59067,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/settings.png,315,312,yes,83523,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/shop.png,316,311,yes,129981,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/shuffle.png,316,311,yes,78031,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/trophy.png,316,312,yes,106010,Извлечённая 3D иконка; проверить alpha и поля
+assets/icons/worlds.png,316,311,yes,118202,Извлечённая 3D иконка; проверить alpha и поля
+mockups/03_gameplay_additional_worlds.png,1536,1024,no,2895832,Дополнительный визуальный пример; данные демонстрационные
+mockups/04_worlds_shop_achievements.png,1536,1024,no,2359170,Дополнительный визуальный пример; данные демонстрационные
+mockups/05_pause_extra_words_victory.png,1536,1024,no,2263586,Дополнительный визуальный пример; данные демонстрационные
+mockups/06_free_play_settings_restart.png,1536,1024,no,2091307,Дополнительный визуальный пример; данные демонстрационные
+references/01_approved_home_daily.png,1254,1254,no,2295283,Утверждённый визуальный референс; не использовать как UI-подложку
+references/02_approved_gameplay_worlds.png,1536,1024,no,2821470,Утверждённый визуальный референс; не использовать как UI-подложку

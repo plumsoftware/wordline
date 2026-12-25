@@ -1,0 +1,167 @@
+{
+  "version": "1.0",
+  "note": "Примерные дизайн-токены по утверждённым визуальным референсам; не фактические параметры экономики.",
+  "referenceViewportDp": {
+    "width": 360,
+    "height": 720
+  },
+  "colors": {
+    "textPrimary": "#073B2B",
+    "textOnGreen": "#FFF5DF",
+    "cream": "#FFF0D5",
+    "creamShade": "#E8C99C",
+    "creamLight": "#FFF9ED",
+    "primaryYellow": "#FFD315",
+    "primaryYellowShade": "#E8A410",
+    "greenTile": "#087456",
+    "tealWheel": "#008B86",
+    "tealWheelShade": "#006D72",
+    "progressSuccess": "#2B9D2F",
+    "accentRed": "#E84335",
+    "selectionLine": "#FFD83D",
+    "scrim": {
+      "hex": "#000000",
+      "alpha": 0.55
+    }
+  },
+  "spacingDp": {
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 20,
+    "xxl": 24
+  },
+  "cornerRadiusDp": {
+    "cell": 8,
+    "card": 20,
+    "button": 24,
+    "pill": "halfHeight"
+  },
+  "typographySp": {
+    "screenTitle": 28,
+    "worldTitle": 27,
+    "cta": 29,
+    "letter": 29,
+    "button": 17,
+    "body": 15,
+    "small": 13
+  },
+  "minTouchTargetDp": 48,
+  "homeZonesPercent": {
+    "header": [
+      1,
+      7
+    ],
+    "art": [
+      8,
+      43
+    ],
+    "worldProgress": [
+      43,
+      56
+    ],
+    "play": [
+      57,
+      69
+    ],
+    "freePlay": [
+      70,
+      74
+    ],
+    "daily": [
+      75,
+      84
+    ],
+    "bottomNav": [
+      86,
+      98
+    ]
+  },
+  "gameZonesPercent": {
+    "header": [
+      1,
+      8
+    ],
+    "progress": [
+      7.5,
+      11
+    ],
+    "crossword": [
+      10,
+      47
+    ],
+    "extraWords": [
+      44,
+      49
+    ],
+    "currentWord": [
+      49.5,
+      54
+    ],
+    "letterWheel": [
+      54,
+      85
+    ],
+    "hints": [
+      89,
+      98
+    ]
+  },
+  "gameGeometryDp": {
+    "crosswordHorizontalMargin": 22,
+    "typicalCell": 40,
+    "cellGap": 4,
+    "wheelDiameter": 232,
+    "typicalLetterDisc": 58,
+    "selectionStroke": 6,
+    "hintButtonHeight": 60
+  },
+  "motionMs": {
+    "press": 120,
+    "selectLetter": 100,
+    "correctWord": 220,
+    "wrongWord": 200,
+    "openModal": 220,
+    "reward": 450,
+    "worldBackgroundCrossfade": 280
+  },
+  "worlds": [
+    {
+      "id": "cozy_bay",
+      "name": "Уютная бухта",
+      "background": "assets/backgrounds/01_cozy_bay.png",
+      "hero": "assets/heroes/01_cozy_bay.png"
+    },
+    {
+      "id": "sakura_garden",
+      "name": "Сад сакуры",
+      "background": "assets/backgrounds/02_sakura_garden.png",
+      "hero": "assets/heroes/02_sakura_garden.png"
+    },
+    {
+      "id": "snowy_valley",
+      "name": "Снежная долина",
+      "background": "assets/backgrounds/03_snowy_valley.png",
+      "hero": "assets/heroes/03_snowy_valley.png"
+    },
+    {
+      "id": "autumn_forest",
+      "name": "Осенний лес",
+      "background": "assets/backgrounds/04_autumn_forest.png",
+      "hero": "assets/heroes/04_autumn_forest.png"
+    },
+    {
+      "id": "lavender_hill",
+      "name": "Лавандовый холм",
+      "background": "assets/backgrounds/05_lavender_hill.png",
+      "hero": "assets/heroes/05_lavender_hill.png"
+    },
+    {
+      "id": "tropical_island",
+      "name": "Тропический остров",
+      "background": "assets/backgrounds/06_tropical_island.png",
+      "hero": "assets/heroes/06_tropical_island.png"
+    }
+  ]
+}

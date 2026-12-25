@@ -71,7 +71,7 @@ fun LetterWheel(level: Level, session: Session, tapInput: Boolean, largeLetters:
             Column(Modifier.fillMaxSize().padding(bottom=controlSpace).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
             FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 order.forEach { token ->
-                    Token(level.letters[token],token,level.letters.size,token in selected,enabled,
+                    Token(level.letters[token],token,level.letters.size,token in selected || selected.isEmpty() && token in guide,enabled,
                         Modifier.padding(4.dp).size(with(density) { (if(largeLetters) 51.sp else 44.sp).toDp() }+20.dp),largeLetters,onClick={tap(token)})
                 }
             }
@@ -81,7 +81,7 @@ fun LetterWheel(level: Level, session: Session, tapInput: Boolean, largeLetters:
             val wheelSize=minOf(maxWidth,maxHeight,if(level.letters.size>=6) 380.dp else 350.dp)
             val sizePx=with(density) { wheelSize.toPx() }
             val scale=wheelSize.value/230f
-            val tokenSize=(58*scale).dp.coerceAtLeast(48.dp)
+            val tokenSize=((if(order.size >= 7) 46 else if(order.size == 6) 51 else 58)*scale).dp.coerceAtLeast(44.dp)
             val tokenPx=with(density) { tokenSize.toPx() }
             val radius=sizePx/3f
             val centers=remember(order,sizePx) { order.indices.map { i ->
@@ -89,7 +89,7 @@ fun LetterWheel(level: Level, session: Session, tapInput: Boolean, largeLetters:
                 Point(sizePx/2+radius*cos(angle).toFloat(),sizePx/2+radius*sin(angle).toFloat())
             } }
             val hitRadius=minOf(with(density) { (29*scale).dp.coerceAtLeast(24.dp).toPx() },sizePx * sin(PI / order.size).toFloat()/3f)
-            Box(Modifier.size(wheelSize).shadow(3.dp,CircleShape).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFFCED),Color(0xFFFFF4D9))))
+            Box(Modifier.size(wheelSize).shadow(3.dp,CircleShape).clip(CircleShape).background(Brush.radialGradient(Redesign.teal))
                 .border(1.5.dp,Color(0xFFFFFCEB),CircleShape)
                 .pointerInput(session.id,order,sizePx,tapOnly,inputEpoch,enabled) {
                     if(tapOnly || !enabled) return@pointerInput
@@ -150,9 +150,8 @@ fun LetterWheel(level: Level, session: Session, tapInput: Boolean, largeLetters:
                     // The unfinished segment follows every pointer event, before another letter is hit.
                     if(dragging && hasStart) pointerPosition?.let { connection.lineTo(it.x,it.y) }
                     if(hasStart) {
-                        drawPath(connection,Color(0xFF009B50),style=Stroke(
+                        drawPath(connection,Redesign.selected,style=Stroke(
                             width=(6*scale).dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round,
-                            pathEffect=PathEffect.dashPathEffect(floatArrayOf((2*scale).dp.toPx(),(10*scale).dp.toPx())),
                         ))
                     }
                 }
@@ -165,7 +164,7 @@ fun LetterWheel(level: Level, session: Session, tapInput: Boolean, largeLetters:
                     PlaySurface(Modifier.size((53*scale).dp), (27*scale).dp,
                         enabled=enabled && !dragging && selected.isEmpty(),onClick=onShuffle) {
                         Icon(androidx.compose.ui.res.painterResource(R.drawable.game_ic_shuffle),"Перемешать бесплатно",
-                            Modifier.size((32*scale).dp),tint=Color(0xFF547758))
+                            Modifier.size((32*scale).dp),tint=Redesign.ink)
                     }
                 }
             }
@@ -194,7 +193,7 @@ fun LetterWheel(level: Level, session: Session, tapInput: Boolean, largeLetters:
 }
 
 @Composable
-private fun rememberTouchExplorationEnabled(): Boolean {
+internal fun rememberTouchExplorationEnabled(): Boolean {
     val context = LocalContext.current.applicationContext
     val manager = remember(context) {
         context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
@@ -213,11 +212,17 @@ private fun rememberTouchExplorationEnabled(): Boolean {
 @Composable
 private fun Token(letter: Char, token: Int, total: Int, selected: Boolean, enabled: Boolean,
                   modifier: Modifier, large: Boolean, scale: Float = 1f, onClick: () -> Unit) {
-    Surface(onClick=onClick,enabled=enabled,shape=CircleShape,color=Color.Transparent,
-        contentColor=PlayInk,modifier=modifier.then(if(selected) Modifier.shadow(2.dp,CircleShape).background(Brush.verticalGradient(PlayMint),CircleShape) else Modifier).semantics {
-            contentDescription="Буква $letter, позиция ${token+1} из $total"
-            this.selected=selected
-        }) {
-        Box(contentAlignment=Alignment.Center) { Text(letter.toString(),fontSize=((if(large) 51 else 44)*scale).sp,fontWeight=FontWeight.Black) }
+    val shape = CircleShape
+    Surface(onClick=onClick,enabled=enabled,shape=shape,color=Color.Transparent,
+        contentColor=PlayInk,modifier=modifier.shadow(if(selected) 7.dp else 3.dp,shape)
+            .background(Brush.verticalGradient(Redesign.cream),shape)
+            .border(if(selected) 3.dp else 1.dp,if(selected) Redesign.selected else Color(0xFFFFF9ED),shape)
+            .semantics {
+                contentDescription="Буква $letter, позиция ${token+1} из $total"
+                this.selected=selected
+            }) {
+        Box(contentAlignment=Alignment.Center) {
+            Text(letter.toString(),fontSize=((if(large) 35 else if(total>=7) 27 else 32)*scale).sp,fontWeight=FontWeight.Black)
+        }
     }
 }

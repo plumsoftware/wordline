@@ -37,7 +37,7 @@ data class Economy(val version: Int = 1, val initial: Long = 200, val victory: L
                    val ads: AdRules = AdRules())
 data class AdRules(val firstLevels: Int = 3, val firstSeconds: Long = 0, val minWins: Int = 2,
                    val minSeconds: Long = 0, val rewardedCooldown: Long = 0, val hourMax: Int = 0, val dayMax: Int = 0)
-enum class Mode { CAMPAIGN, DAILY, TUTORIAL }
+enum class Mode { CAMPAIGN, DAILY, TUTORIAL, FREE }
 
 data class Session(
     val id: String, val levelId: Int, val replay: Boolean = false,
@@ -48,6 +48,7 @@ data class Session(
     val economyVersion: Int = 1,
     val mode: Mode = Mode.CAMPAIGN, val dateKey: String? = null,
     val revision: Long = 0, val tutorialLetterUsed: Boolean = false,
+    val creditedWords: Set<String> = emptySet(),
 ) {
     val stars: Int get() = (3 - hintCount.coerceAtMost(2))
 }

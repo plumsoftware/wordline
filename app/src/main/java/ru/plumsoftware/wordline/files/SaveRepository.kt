@@ -103,6 +103,8 @@ class SaveRepository(private val context: Context, private val game: GameReposit
             require(s.revealed.all {key ->level.cells.keys.any {it.key==key}} && s.bonus.all {it in level.bonusPool})
             require(settle(level,s).let {it.solved==s.solved && it.completed==s.completed}) {"Противоречивое поле"}
             if(s.mode==Mode.DAILY) require(LocalDate.parse(requireNotNull(s.dateKey)).toString()==s.dateKey)
+            require(s.creditedWords.all { word -> word in game.campaign.dictionary })
+            if(s.mode==Mode.FREE) require(s.replay && s.dateKey == null && s.reward == 0L)
         }
         require(sessions.count {!it.completed && !it.replay && it.mode==Mode.CAMPAIGN}<=1 && sessions.count {!it.completed && !it.replay && it.mode==Mode.DAILY}<=1)
         val current=payload.getJSONObject("profile").optString("campaignSessionId").takeIf {it!="null" && it.isNotEmpty()}
@@ -125,6 +127,7 @@ class SaveRepository(private val context: Context, private val game: GameReposit
                 require(!session.completed || session.levelId in completed)
                 require(session.replay || session.completed || session.levelId==completed.size+1)
             }
+            if(session.mode==Mode.FREE) require(session.levelId in completed)
             if(session.mode==Mode.DAILY) require(w.dailyAssignments[requireNotNull(session.dateKey)]==session.levelId)
         }
         require(w.trailEvents.all {event ->

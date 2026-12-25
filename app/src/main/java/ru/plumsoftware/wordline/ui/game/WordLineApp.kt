@@ -58,7 +58,7 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
         val initialSnapshot = state.snapshot
         if (!launchPresented || state.loading || state.campaign == null ||
             initialSnapshot?.profile == null || initialSnapshot.world.effectiveDate.isBlank()) {
-            LaunchScreen(error = state.error, onRetry = vm::load, reduceMotion = state.settings.reduceMotion)
+            LaunchScreen(error = state.error, onRetry = vm::load, reduceMotion = state.settings.reduceMotion, highContrast = state.settings.highContrast)
             return@GameTheme
         }
         val nav=rememberNavController()
@@ -118,23 +118,31 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
                     fun home() {nav.navigate("home") {popUpTo("home") {inclusive=true}}}
                     HubFrame(state,route,{target ->
                         nav.navigate(target) {
-                            if(target in setOf("home","tasks","collection")) {popUpTo("home") {saveState=true};restoreState=true}
+                            if(target in setOf("home","worlds","shop")) {popUpTo("home") {saveState=true};restoreState=true}
                             launchSingleTop=true
                         }
                     },vm::markSeen) {navModifier ->
                         NavHost(navController=nav,startDestination="entry",modifier=navModifier,
                             enterTransition={androidx.compose.animation.EnterTransition.None},exitTransition={androidx.compose.animation.ExitTransition.None}) {
                             composable("entry") {LaunchedEffect(Unit) {nav.navigate(if(state.settings.onboardingCompleted) "home" else "welcome") {popUpTo("entry") {inclusive=true}}}}
-                            composable("welcome") {WelcomeScreen(state.busy,onStart={vm.onboard(true) {id ->nav.navigate("home") {popUpTo("welcome") {inclusive=true}};if(id!=null) game(id)}},onSkip={vm.onboard(false) {nav.navigate("home") {popUpTo("welcome") {inclusive=true}}}},onPrivacy={nav.navigate("article/privacy")})}
-                            composable("home") {HomeScreen(state,play={vm.start(navigate=game)},map={nav.navigate("map")},settings={nav.navigate("settings")},tasks={nav.navigate("tasks")},gift={nav.navigate("gift")},wallet={nav.navigate("wallet")},collection={nav.navigate("collection")})}
-                            composable("tasks") {TasksScreen(state,vm,calendar={nav.navigate("calendar")},trail={nav.navigate("trail")},gift={nav.navigate("gift")},streak={nav.navigate("streak")},resume=game,back={nav.popBackStack()},settings={nav.navigate("settings")})}
+                            composable("welcome") {WelcomeScreen(state.busy,onStart={vm.onboard(true) {id ->nav.navigate("home") {popUpTo("welcome") {inclusive=true}};if(id!=null) game(id)}},onSkip={vm.onboard(false) {nav.navigate("home") {popUpTo("welcome") {inclusive=true}}}},onPrivacy={nav.navigate("article/privacy")},highContrast=state.settings.highContrast)}
+                            composable("home") {HomeScreen(state,play={vm.start(navigate=game)},map={nav.navigate("worlds")},settings={nav.navigate("settings")},tasks={nav.navigate("tasks")},gift={nav.navigate("gift")},wallet={nav.navigate("shop")},collection={nav.navigate("collection")})}
+                            composable("worlds") {WorldsScreen(state,play={level,replay ->vm.start(level,replay,game)},select={vm.appearance(it,"day")})}
+                            composable("shop") {ShopScreen(state,vm)}
+                            composable("freePlay") {FreePlayScreen(state,play={min,max -> vm.free(min,max,game)},back={nav.popBackStack()})}
+                            composable("tasks") {RedesignDailyScreen(state,vm,back={nav.popBackStack()},
+                                play={
+                                    val active=snapshot.sessions.values.firstOrNull {it.mode==Mode.DAILY && !it.completed && !it.replay}
+                                    if(active!=null) game(active.id) else vm.daily(snapshot.world.effectiveDate,game)
+                                },calendar={nav.navigate("calendar")},trail={nav.navigate("trail")},streak={nav.navigate("streak")},
+                                campaignPlay={vm.start(navigate=game)})}
                             composable("collection") {CollectionScreen(state,achievements={nav.navigate("achievements")},statistics={nav.navigate("statistics")},appearance={nav.navigate("appearance")},open={nav.navigate("postcard/$it")},openExtra={nav.navigate("extraPostcard/$it")},settings={nav.navigate("settings")},back={nav.popBackStack()})}
                             composable("map") {MapScreen(state,back={nav.popBackStack()},play={level,replay ->vm.start(level,replay,game)})}
                             composable("calendar") {CalendarScreen(state,back={nav.popBackStack()},play={vm.daily(it,game)})}
                             composable("gift") {GiftScreen(state,vm,back={nav.popBackStack()})}
                             composable("streak") {StreakScreen(state,vm,back={nav.popBackStack()})}
                             composable("trail") {TrailScreen(state,vm,back={nav.popBackStack()},play={if(snapshot.completions.size>=campaign.levels.size) nav.navigate("calendar") else vm.start(navigate=game)})}
-                            composable("achievements") {AchievementsScreen(state,vm,back={nav.popBackStack()})}
+                            composable("achievements") {RedesignAchievementsScreen(state,vm,back={nav.popBackStack()})}
                             composable("statistics") {StatisticsScreen(state,back={nav.popBackStack()})}
                             composable("appearance") {AppearanceScreen(state,vm,back={nav.popBackStack()})}
                             composable("postcard/{index}",arguments=listOf(navArgument("index") {type=NavType.IntType})) {entry ->
@@ -157,13 +165,13 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
                                 val index=requireNotNull(entry.arguments).getInt("index")
                                 UnlockScreen(index) {vm.locationSeen(index) {nav.navigate("map") {popUpTo("home")}}}
                             }
-                            composable("settings") {SettingsScreen(state,back={nav.popBackStack()},change=vm::setting,help={nav.navigate("help")},save={nav.navigate("save")},about={nav.navigate("about")},accessibility={nav.navigate("accessibility")})}
+                            composable("settings") {RedesignSettingsScreen(state,back={nav.popBackStack()},change=vm::setting,help={nav.navigate("help")},save={nav.navigate("save")},about={nav.navigate("about")},accessibility={nav.navigate("accessibility")})}
                             composable("accessibility") {AccessibilityScreen(state,vm,back={nav.popBackStack()})}
                             composable("save") {SaveScreen(state,vm,back={nav.popBackStack()})}
                             composable("about") {AboutScreen(back={nav.popBackStack()},article={nav.navigate("article/$it")},help={nav.navigate("help")},debug={nav.navigate("debugAds")},highContrast=state.settings.highContrast)}
                             if(ru.plumsoftware.wordline.BuildConfig.DEBUG) composable("debugAds") {DebugAdsScreen(state,ad,back={nav.popBackStack()})}
                             composable("article/{kind}") {entry ->ArticleScreen(entry.arguments?.getString("kind") ?: "privacy",back={nav.popBackStack()})}
-                            composable("wallet") {WalletScreen(state,vm,back={nav.popBackStack()})}
+                            composable("wallet") {ShopScreen(state,vm,back={nav.popBackStack()})}
                             composable("help") {HelpScreen(state.economy,back={nav.popBackStack()})}
                             composable("game/{id}",arguments=listOf(navArgument("id") {type=NavType.StringType})) {entry ->
                                 val id=requireNotNull(entry.arguments?.getString("id"));val session=snapshot.sessions[id]
@@ -178,18 +186,28 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
                                             nav.navigate("result/$id") {popUpTo("game/$id") {inclusive=true};launchSingleTop=true}
                                         }
                                     }
-                                    GameScreen(state,session,onBack={nav.popBackStack()},onMap={if(session.mode==Mode.DAILY) nav.navigate("calendar") {popUpTo("home")} else nav.navigate("map") {popUpTo("home")}},
+                                    GameScreen(state,session,onBack={home()},onMap={if(session.mode==Mode.DAILY) nav.navigate("calendar") {popUpTo("home")} else nav.navigate("map") {popUpTo("home")}},
                                         onSubmit={vm.submit(id,it)},onShuffle={vm.shuffle(id)},onHint={kind,target ->vm.purchase(id,kind,target)},
-                                        onActive={gameUnpaused=it},onVideo={kind,target->vm.rewardHint(id,kind,target)},online=online,changeSetting=vm::setting,adPhase=ad.phase,onClueRead=vm::dismissClue)
+                                        onActive={gameUnpaused=it},onVideo={kind,target->vm.rewardHint(id,kind,target)},online=online,changeSetting=vm::setting,adPhase=ad.phase,onClueRead=vm::dismissClue,restart={done ->vm.restart(id,done)})
                                 } else Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {CircularProgressIndicator()}
                             }
                             composable("result/{id}",arguments=listOf(navArgument("id") {type=NavType.StringType})) {entry ->
                                 val id=requireNotNull(entry.arguments?.getString("id"));val session=snapshot.sessions[id]
-                                if(session!=null) ResultScreen(state,session,onNext={
-                                    val unlocked=(session.levelId/100).coerceAtMost(9)
-                                    if(session.mode==Mode.CAMPAIGN && !session.replay && session.levelId%100==0 && unlocked !in snapshot.world.acknowledgedLocations) nav.navigate("unlock/$unlocked")
-                                    else vm.next(id) {next ->if(next!=null) nav.navigate("game/$next") {popUpTo("result/$id") {inclusive=true}} else if(session.mode==Mode.DAILY) nav.navigate("calendar") {popUpTo("home")} else home()}
-                                },onHome={home()},reward={vm.reward("win_extra",id)},daily={nav.navigate("calendar")})
+                                if(session!=null) RedesignVictoryScreen(state,session,next={
+                                    if(session.mode==Mode.FREE) {
+                                        val range=id.removePrefix("free-").split('-').take(2).mapNotNull {it.toIntOrNull()}
+                                        if(range.size==2) vm.free(range[0],range[1]) {next ->nav.navigate("game/$next") {popUpTo("result/$id") {inclusive=true}}}
+                                    } else if(session.mode==Mode.DAILY) nav.navigate("tasks") {popUpTo("home");launchSingleTop=true}
+                                    else {
+                                        val unlocked=(session.levelId/100).coerceAtMost(9)
+                                        if(session.mode==Mode.CAMPAIGN && !session.replay && session.levelId%100==0 && unlocked !in snapshot.world.acknowledgedLocations) {
+                                            vm.locationSeen(unlocked)
+                                            nav.navigate("worlds") {popUpTo("home");launchSingleTop=true}
+                                        } else vm.next(id) {next ->
+                                            if(next!=null) nav.navigate("game/$next") {popUpTo("result/$id") {inclusive=true}} else home()
+                                        }
+                                    }
+                                },home={home()},video={vm.reward("win_extra",id)})
                             }
                         }
 

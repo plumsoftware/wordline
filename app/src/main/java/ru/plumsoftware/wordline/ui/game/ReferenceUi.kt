@@ -51,7 +51,7 @@ internal class ReferenceLayout(val width: Dp, val height: Dp, val referenceHeigh
 
 @Composable
 internal fun ReferenceStage(referenceHeight: Float = 627f, backdrop: Boolean = true, highContrast: Boolean = false,
-                            background: Int = R.drawable.play_lake_reference, backgroundTopFraction: Float = 0f,
+                            background: Int = R.drawable.redesign_bg_cozy_bay, backgroundTopFraction: Float = 0f,
                             content: @Composable ReferenceLayout.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val stageWidth=maxWidth
@@ -74,7 +74,7 @@ internal fun ReferenceStage(referenceHeight: Float = 627f, backdrop: Boolean = t
 internal fun ReferenceText(text: String, modifier: Modifier = Modifier, size: Float = 20f, color: Color = PlayInk,
                            weight: FontWeight = FontWeight.Black, align: TextAlign = TextAlign.Center, maxLines: Int = Int.MAX_VALUE) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        BasicText(text,maxLines=maxLines,style=TextStyle(color=color,fontSize=size.sp,lineHeight=(size*1.12f).sp,fontWeight=weight,textAlign=align),
+        BasicText(text,maxLines=maxLines,style=TextStyle(fontFamily=Redesign.font,color=color,fontSize=size.sp,lineHeight=(size*1.12f).sp,fontWeight=weight,textAlign=align),
             autoSize=TextAutoSize.StepBased(minFontSize=minOf(8f,size).sp,maxFontSize=size.sp))
     }
 }
@@ -115,7 +115,8 @@ internal fun ReferenceAction(text: String, modifier: Modifier, scale: Float = 1f
                              video: Boolean = false, cream: Boolean = false, onClick: () -> Unit) {
     if (cream) PlaySurface(modifier,32.dp,enabled=enabled,onClick=onClick) {
         ReferenceText(text,Modifier.fillMaxSize().padding(horizontal=10.dp),21*scale)
-    } else VictoryButton(text,video,modifier,scale,enabled,onClick)
+    } else if (video) VictoryButton(text,true,modifier,scale,enabled,onClick)
+    else RedesignButton(text,modifier,enabled=enabled,onClick=onClick)
 }
 
 @Composable
@@ -215,7 +216,7 @@ internal fun ReferenceModal(onDismiss: () -> Unit, referenceHeight: Float, botto
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().graphicsLayer {alpha=appearance.value.coerceIn(0f,1f)}
-                .background(Color(0x99081D38)).clickable(onClick=onDismiss))
+                .background(Color.Black.copy(alpha=.55f)).clickable(onClick=onDismiss))
             val font=LocalDensity.current.fontScale
             val panelHeight=(maxHeight*(referenceHeight/screenReferenceHeight)*maxOf(1f,font)).coerceAtMost(maxHeight*.94f)
             val shape=panelShape ?: RoundedCornerShape(topStart=36.dp,topEnd=36.dp,bottomStart=if(bottom) 0.dp else 36.dp,bottomEnd=if(bottom) 0.dp else 36.dp)

@@ -66,6 +66,8 @@ class GameViewModel(application: Application): AndroidViewModel(application) {
     fun foreground() {if(repository!=null && !_state.value.busy) command {it.foreground()}}
     fun activeTime(millis: Long) {val repo=repository ?: return;viewModelScope.launch {try {repo.activeTime(millis)} catch(e: Exception) {_state.update {it.copy(error="Не удалось сохранить активность")}}}}
     fun start(levelId: Int?=null,replay: Boolean=false,navigate: (String)->Unit)=command {navigate(it.start(levelId,replay))}
+    fun free(min: Int, max: Int, navigate: (String)->Unit)=command {navigate(it.startFree(min,max))}
+    fun restart(id: String, complete: ()->Unit)=command {it.restart(id);complete()}
     fun daily(date: String,navigate: (String)->Unit)=command {navigate(it.startDaily(date))}
     fun next(id: String,navigate: (String?)->Unit) {
         val repo=repository ?: return

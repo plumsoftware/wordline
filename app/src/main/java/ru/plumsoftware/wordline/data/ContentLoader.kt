@@ -55,7 +55,7 @@ fun Session.toRow(): SessionRow {
     val json = JSONObject().put("solved",JSONArray(solved.toList())).put("revealed",JSONArray(revealed.toList()))
         .put("bonus",JSONArray(bonus.toList())).put("clues",JSONArray(clues.toList())).put("order",JSONArray(order))
         .put("hintCount",hintCount).put("completed",completed).put("reward",reward).put("economyVersion",economyVersion)
-        .put("mode",mode.name).put("dateKey",dateKey ?: JSONObject.NULL).put("revision",revision).put("tutorialLetterUsed",tutorialLetterUsed)
+        .put("mode",mode.name).put("dateKey",dateKey ?: JSONObject.NULL).put("revision",revision).put("tutorialLetterUsed",tutorialLetterUsed).put("creditedWords",JSONArray(creditedWords.toList()))
     return SessionRow(id,levelId,replay,json.toString())
 }
 fun SessionRow.toDomain(): Session {
@@ -64,5 +64,5 @@ fun SessionRow.toDomain(): Session {
         o.getJSONArray("bonus").strings().toSet(),o.getJSONArray("clues").strings().toSet(),
         o.getJSONArray("order").let { a -> (0 until a.length()).map { a.getInt(it) } },
         o.getInt("hintCount"),o.getBoolean("completed"),o.getLong("reward"),o.getInt("economyVersion"),
-        Mode.valueOf(o.optString("mode","CAMPAIGN")),if(o.isNull("dateKey")) null else o.optString("dateKey").takeIf {it.isNotBlank()},o.optLong("revision"),o.optBoolean("tutorialLetterUsed"))
+        Mode.valueOf(o.optString("mode","CAMPAIGN")),if(o.isNull("dateKey")) null else o.optString("dateKey").takeIf {it.isNotBlank()},o.optLong("revision"),o.optBoolean("tutorialLetterUsed"),o.optJSONArray("creditedWords")?.strings()?.toSet() ?: emptySet())
 }

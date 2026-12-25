@@ -24,11 +24,12 @@ import ru.plumsoftware.wordline.game.*
 fun GameScreen(state: AppState, session: Session, onBack: () -> Unit, onMap: () -> Unit,
                onSubmit: (String) -> Unit, onShuffle: () -> Unit, onHint: (Hint,String) -> Unit,
                onActive: (Boolean)->Unit = {}, onVideo: (Hint,String)->Unit = {_,_->}, online: Boolean = true,
-               changeSetting: (Setting,Boolean)->Unit = {_,_->}, adPhase: String = "idle", onClueRead: ()->Unit = {}) {
+               changeSetting: (Setting,Boolean)->Unit = {_,_->}, adPhase: String = "idle", onClueRead: ()->Unit = {}, restart: (() -> Unit) -> Unit) {
     val campaign=requireNotNull(state.campaign)
     val level=campaign.levelFor(session)
     var pause by rememberSaveable(session.id) { mutableStateOf(false) }
     var bonus by rememberSaveable(session.id) { mutableStateOf(false) }
+    var quickHint by remember(session.id) { mutableStateOf(false) }
     var hintKind by remember(session.id) { mutableStateOf<Hint?>(null) }
     // Keep this baseline above the idle-only panel: advertising temporarily removes that panel.
     val hintVideoReceived=rememberRewardReceived(state,"hint",session.id,hintKind)
@@ -66,17 +67,22 @@ fun GameScreen(state: AppState, session: Session, onBack: () -> Unit, onMap: () 
         }
     }
     if(session.mode==Mode.TUTORIAL && !tutorialDismissed) {
-        TutorialScene(state,level,session,enabled,inputEpoch,::showPause,onSubmit,onShuffle,{dragging=it}) {tutorialDismissed=true;inputEpoch++}
+        TutorialScene(state,level,session,enabled,inputEpoch,online,
+            back=::showPause,bonus={inputEpoch++;bonus=true},submit=onSubmit,shuffle=onShuffle,
+            dragging={dragging=it},hint={inputEpoch++;quickHint=false;hintKind=it},
+            quickHint={inputEpoch++;quickHint=true;hintKind=Hint.LETTER},
+            understood={tutorialDismissed=true;inputEpoch++},adVisible=adPhase!="idle")
     } else {
-        PlayScene(state,level,session,enabled,inputEpoch,online,
-            onBack=::showPause,onBonus={inputEpoch++;bonus=true},onSubmit=onSubmit,
-            onShuffle=onShuffle,onDragging={dragging=it},onHint={inputEpoch++;hintKind=it},adVisible=adPhase!="idle")
+    PlayScene(state,level,session,enabled,inputEpoch,online,
+        onBack=::showPause,onBonus={inputEpoch++;bonus=true},onSubmit=onSubmit,
+        onShuffle=onShuffle,onDragging={dragging=it},onHint={inputEpoch++;quickHint=false;hintKind=it},
+        onQuickHint={inputEpoch++;quickHint=true;hintKind=Hint.LETTER},adVisible=adPhase!="idle")
     }
     if(adPhase=="idle") {
-    if(pause) PausePanel(state,session.mode==Mode.DAILY,{pause=false},{pause=false;onMap()},changeSetting)
-    if(bonus) BonusWordsPanel(state,level,session) {bonus=false}
+    if(pause) RedesignPausePanel(state,session,{pause=false;inputEpoch++},{pause=false;onBack()},restart,changeSetting)
+    if(bonus) BonusWordsPanel(state,level,session,dismiss={bonus=false},selectHint={bonus=false;quickHint=false;hintKind=it})
     hintKind?.let { kind -> HintPanel(state,level,session,kind,
-        dismiss={hintKind=null},confirm={target ->hintKind=null;onHint(kind,target)},
+        quickLetter=quickHint,dismiss={hintKind=null},confirm={target ->hintKind=null;onHint(kind,target)},
         video=if(session.replay || session.mode==Mode.TUTORIAL) null else {target ->onVideo(kind,target)},videoReceived=hintVideoReceived) }
     clueNotice?.let {ClueReadPanel(it.text,onClueRead)}
     }

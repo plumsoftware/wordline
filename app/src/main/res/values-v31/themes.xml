@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12+ only permits a solid background in the system-owned launch window.
-         The layered S01 scene is the first application frame; suppress a second logo. -->
+         The redesigned island scene is the first application frame; suppress a second logo. -->
     <style name="Theme.СоединиСлова" parent="Theme.WordLine.Base">
-        <item name="android:windowSplashScreenBackground">#45B2E5</item>
+        <item name="android:windowSplashScreenBackground">@color/game_entry_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_empty_icon</item>
         <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>

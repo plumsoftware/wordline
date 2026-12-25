@@ -53,10 +53,7 @@ internal data class HubNotices(val prefix: String="",val tasks: Set<String> = em
     val achievements: Set<String> = emptySet(),val appearance: Set<String> = emptySet(),val collection: Set<String> = emptySet()) {
     fun collectible(id: String)=prefix+"collectible:$id" in collection
 }
-internal fun hubArtwork(state: AppState): Int {
-    val wins=state.snapshot?.completions?.size ?: 0
-    return selectedSceneArtwork(state,backgroundResources[state.settings.background.coerceIn(0,(wins/100).coerceAtMost(9))])
-}
+internal fun hubArtwork(state: AppState): Int = Redesign.world(currentWorldIndex(state)).background
 
 private fun notices(state: AppState): HubNotices {
     val snapshot=state.snapshot ?: return HubNotices()
@@ -110,13 +107,13 @@ internal fun HubFrame(state: AppState,route: String,navigate: (String)->Unit,mar
         else->emptySet()
     }
     LaunchedEffect(route,marks) {if(marks.isNotEmpty()) markSeen(marks)}
-    val tab=when(route) {"home"->0;"tasks"->1;"collection","achievements","statistics","appearance"->2;else->-1}
+    val tab=when(route) {"home"->0;"worlds"->1;"shop"->2;else->-1}
     CompositionLocalProvider(LocalHubNavigation provides HubNavigation(navigate,markSeen),LocalNotices provides notices) {
-        BoxWithConstraints(Modifier.widthIn(max=1000.dp).fillMaxSize()) {
-            val scale=(maxWidth.value/327f).coerceAtMost(1.6f)
+        BoxWithConstraints(Modifier.widthIn(max=600.dp).fillMaxSize()) {
+            val scale=(maxWidth.value/360f).coerceIn(.9f,1.25f)
             Column(Modifier.fillMaxSize()) {
                 content(Modifier.weight(1f).fillMaxWidth())
-                if(tab>=0) MainTabs(tab,notices,Modifier.fillMaxWidth().height((72*scale).dp),scale,navigate)
+                if(tab>=0) MainTabs(tab,notices,Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=8.dp).height((78*scale).dp),scale,navigate)
             }
         }
     }
@@ -124,21 +121,17 @@ internal fun HubFrame(state: AppState,route: String,navigate: (String)->Unit,mar
 
 @Composable
 private fun MainTabs(selected: Int,notices: HubNotices,modifier: Modifier,scale: Float,navigate: (String)->Unit) {
-    val shape=RoundedCornerShape(topStart=(26*scale).dp,topEnd=(26*scale).dp)
+    val shape=RoundedCornerShape(26.dp)
     Row(modifier.shadow(4.dp,shape).clip(shape).background(Brush.verticalGradient(PlayPaper)).selectableGroup()
-        .padding(horizontal=(5*scale).dp,vertical=(7*scale).dp),verticalAlignment=Alignment.CenterVertically) {
-        listOf(Triple("Путь",R.drawable.home_nav_path,"home"),Triple("Задания",R.drawable.game_ic_tasks,"tasks"),Triple("Коллекция",R.drawable.home_leaf,"collection")).forEachIndexed {index,(title,icon,route) ->
-            Box(Modifier.weight(1f).fillMaxHeight(),contentAlignment=Alignment.Center) {
-                Column(Modifier.width((84*scale).dp).fillMaxHeight().clip(RoundedCornerShape((17*scale).dp))
-                    .then(if(index==selected) Modifier.background(Brush.verticalGradient(PlayMint)) else Modifier)
-                    .selectable(index==selected,role=Role.Tab,onClick={navigate(route)}),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                    Box(Modifier.size((31*scale).dp)) {
-                        Icon(painterResource(icon),null,Modifier.fillMaxSize(),tint=PlayInk)
-                        val dot=when(index) {0->notices.gift.isNotEmpty();1->notices.tasks.isNotEmpty();else->notices.collection.isNotEmpty() || notices.achievements.isNotEmpty() || notices.appearance.isNotEmpty()}
-                        NewContentDot(dot,Modifier.align(Alignment.TopEnd).offset(5.dp,(-1).dp))
-                    }
-                    ReferenceText(title,size=15*scale,maxLines=1)
-                }
+        .padding(5.dp),verticalAlignment=Alignment.CenterVertically) {
+        listOf(Triple("Играть",R.drawable.redesign_ic_play,"home"),Triple("Миры",R.drawable.redesign_ic_worlds,"worlds"),
+            Triple("Магазин",R.drawable.redesign_ic_shop,"shop")).forEachIndexed {index,(title,icon,route) ->
+            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp))
+                .then(if(index==selected) Modifier.background(Brush.verticalGradient(Redesign.yellow)) else Modifier)
+                .selectable(index==selected,role=Role.Tab,onClick={navigate(route)}),
+                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                Image(painterResource(icon),null,Modifier.size((35*scale).dp))
+                ReferenceText(title,size=16*scale,maxLines=1)
             }
         }
     }

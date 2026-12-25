@@ -29,9 +29,9 @@ import ru.plumsoftware.wordline.game.*
 import java.text.NumberFormat
 import java.util.Locale
 
-val Ink=Color(0xFF10223F)
-val Cream=Color(0xFFFFF8E8)
-val Green=Color(0xFF087B3E)
+val Ink=Redesign.ink
+val Cream=Color(0xFFFFF0D5)
+val Green=Color(0xFF087456)
 val PaleGreen=Color(0xFFC7F3D6)
 val Gold=Color(0xFFF4B43B)
 val Mist=Color(0xFFE7F0E9)
@@ -42,14 +42,16 @@ fun GameTheme(highContrast: Boolean, theme: String = "day", reduceMotion: Boolea
     MaterialTheme(colorScheme=lightColorScheme(primary=if(theme=="evening") Color(0xFF3B508C) else Green,onPrimary=Color.White,
         primaryContainer=PaleGreen,onPrimaryContainer=Ink,background=Cream,
         surface=if(highContrast) Color.White else Cream,onSurface=Ink,onBackground=Ink,
-        secondary=Color(0xFF6520AF),onSecondary=Color.White,outline=Color(0xFF586B72)), content=content)
+        secondary=Color(0xFF008B86),onSecondary=Color.White,outline=Color(0xFF586B72))) {
+        ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontFamily=Redesign.font),content=content)
+    }
     }
 }
 @Composable
 fun Landscape(highContrast: Boolean, background: Int = 0, theme: String = "day", animate: Boolean=true, content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Cream)) {
         if(!highContrast) {
-            AnimatedScenery(if(theme=="evening") R.drawable.game_lake_evening else backgroundResources[background.coerceIn(0,9)],Modifier.fillMaxSize(),contentScale=ContentScale.Crop,animate=animate)
+            AnimatedScenery(Redesign.world(background.coerceIn(0,9)).background,Modifier.fillMaxSize(),contentScale=ContentScale.Crop,animate=animate)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha=.18f),Color.Transparent,Cream.copy(alpha=.93f)))))
         }
         content()

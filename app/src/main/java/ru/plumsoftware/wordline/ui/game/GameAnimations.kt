@@ -77,7 +77,7 @@ internal fun PopIn(modifier: Modifier,delayMillis: Long=0,content: @Composable B
 }
 
 @Composable
-internal fun AnimatedCrosswordLetter(letter: Char,rank: Int?,modifier: Modifier,size: Float) {
+internal fun AnimatedCrosswordLetter(letter: Char,rank: Int?,modifier: Modifier,size: Float,color: Color = PlayInk) {
     val motion=LocalGameMotion.current
     val scale=remember {Animatable(if(rank!=null && motion) .08f else 1f)}
     LaunchedEffect(rank,motion) {
@@ -89,7 +89,7 @@ internal fun AnimatedCrosswordLetter(letter: Char,rank: Int?,modifier: Modifier,
     }
     ReferenceText(letter.toString(),modifier.graphicsLayer {
         scaleX=scale.value;scaleY=scale.value;alpha=scale.value.coerceIn(0f,1f)
-    },size,maxLines=1)
+    },size,color=color,maxLines=1)
 }
 
 private data class ConfettiPiece(val x: Float,val y: Float,val speed: Float,val size: Float,val angle: Float,val color: Int)
