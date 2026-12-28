@@ -30,15 +30,23 @@ internal fun GoldPlayButton(
     title: String, subtitle: String?, modifier: Modifier, enabled: Boolean, onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
-    val resources = LocalContext.current.resources
-    val face = remember(resources) { resources.getFont(R.font.nunito_black) }
     Box(modifier.playPressScale(source, enabled)
         .clickable(interactionSource = source, indication = null, enabled = enabled,
         role = Role.Button, onClick = onClick)
         .semantics { text = AnnotatedString(if (subtitle == null) title else "$title. $subtitle") }
-        .drawWithCache {
+        .goldPlayArtwork(title, subtitle))
+}
+
+@Composable
+internal fun Modifier.goldPlayArtwork(title: String? = null, subtitle: String? = null): Modifier {
+    val resources = LocalContext.current.resources
+    val face = remember(resources) { resources.getFont(R.font.nunito_black) }
+    return this.drawWithCache {
             // Reference coordinates relative to the 394 x 140 gold body, excluding the sea.
             val unit = minOf(size.width / 490f, size.height / 140f)
+            // A background-only button measures the body; its rays extend beyond the tap target.
+            val horizontal = if (title == null) size.width / 394f else unit
+            val vertical = if (title == null) size.height / 140f else unit
             fun gradient(top: Float, bottom: Float, colors: IntArray, stops: FloatArray? = null) =
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     shader = LinearGradient(0f, top, 0f, bottom, colors, stops, Shader.TileMode.CLAMP)
@@ -71,14 +79,14 @@ internal fun GoldPlayButton(
                 strokeWidth = 2.4f
                 strokeJoin = Paint.Join.ROUND
             }
-            val titleBounds = Rect().also { ink.getTextBounds(title, 0, title.length, it) }
+            val titleBounds = title?.let { Rect().apply { ink.getTextBounds(it, 0, it.length, this) } }
             val subBounds = subtitle?.let { Rect().apply { ink.getTextBounds(it, 0, it.length, this) } }
             onDrawBehind {
                 if (unit <= 0f) return@onDrawBehind
                 val canvas = drawContext.canvas.nativeCanvas
                 canvas.save()
                 canvas.translate(size.width / 2f, size.height / 2f)
-                canvas.scale(unit, unit)
+                canvas.scale(horizontal, vertical)
                 canvas.translate(-197f, -70f)
                 for (i in 8 downTo 1) {
                     val d = i.toFloat()
@@ -116,6 +124,10 @@ internal fun GoldPlayButton(
                     canvas.drawText(value, -bounds.exactCenterX(), -bounds.top.toFloat(), ink)
                     canvas.restore()
                 }
+                if (title == null || titleBounds == null) {
+                    canvas.restore()
+                    return@onDrawBehind
+                }
                 if (subtitle != null && subBounds != null) {
                     line(title, titleBounds, 203f, 26f, 64f, 249f)
                     line(subtitle, subBounds, 200f, 93f, 30f, 232f)
@@ -124,5 +136,5 @@ internal fun GoldPlayButton(
                 }
                 canvas.restore()
             }
-        })
+        }
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
@@ -53,15 +54,11 @@ internal fun FreePlayScreen(state: AppState, play: (Int, Int) -> Unit, back: () 
                 val height = maxOf(maxHeight, u * 920)
                 val hero = (height - u * 620).coerceIn(u * 300, u * 404)
                 val spare = (height - u * 1024).coerceAtLeast(0.dp)
-                val cards = hero + spare * .35f
-                val start = cards + u * 451 + spare * .37f
+                val cards = hero
+                val start = cards + u * 451 + spare * .35f
                 Box(Modifier.align(Alignment.TopCenter).width(width).fillMaxHeight()
                     .verticalScroll(rememberScrollState()).height(height)) {
                     FreeHeader(art, u, hero, coins, back) { hub.go("wallet") }
-                    if (art != null && !state.settings.highContrast) {
-                        GameDialogArt(art, 0, 971, 507, 53, Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth().height(u * 53))
-                    }
                     Column(Modifier.offset(y = cards).fillMaxWidth().selectableGroup(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(u * 7)) {
@@ -94,20 +91,37 @@ private fun FreeHeader(
             val sx = size.width / 507f
             val sy = (size.height - 180 * sx) / 224f
             scale(sx, sx, Offset.Zero) {
-                val sky = Brush.verticalGradient(listOf(Color(0xFF0081AC), Color(0xFF09AED5)), 0f, 90f)
-                drawRect(sky, size = Size(507f, 180f))
+                // Keep the sea visible around the plaque, including behind the live controls.
+                val plaque = Path().apply {
+                    moveTo(51f, 136f)
+                    quadraticTo(50f, 108f, 74f, 112f)
+                    quadraticTo(88f, 72f, 148f, 72f)
+                    lineTo(178f, 51f)
+                    lineTo(174f, 47f)
+                    quadraticTo(194f, 31f, 226f, 37f)
+                    lineTo(219f, 17f)
+                    quadraticTo(239f, 16f, 251f, 24f)
+                    quadraticTo(274f, 11f, 291f, 25f)
+                    lineTo(316f, 22f)
+                    lineTo(307f, 37f)
+                    quadraticTo(326f, 36f, 339f, 49f)
+                    quadraticTo(357f, 57f, 363f, 74f)
+                    quadraticTo(422f, 74f, 441f, 113f)
+                    cubicTo(478f, 119f, 459f, 182f, 402f, 170f)
+                    cubicTo(326f, 147f, 185f, 148f, 108f, 170f)
+                    quadraticTo(57f, 179f, 51f, 136f)
+                    close()
+                }
                 val opening = Path().apply {
-                    addRect(Rect(0f, 0f, 98f, 87f))
-                    addRoundRect(RoundRect(356f, 7f, 502f, 73f, CornerRadius(33f)))
                     addRoundRect(RoundRect(99f, 84f, 419f, 140f, CornerRadius(10f)))
                 }
-                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFFEED7), Color(0xFFF9E0C1)), 84f, 140f),
-                    Offset(97f, 82f), Size(324f, 60f), CornerRadius(10f))
+                drawPath(plaque, Brush.verticalGradient(listOf(Color(0xFFFFEED7), Color(0xFFF9E0C1)), 84f, 140f))
                 if (art != null) {
-                    // Only the landscape and ornamental frame surround the live title and controls.
-                    clipPath(opening, ClipOp.Difference) {
-                        drawImage(art, srcOffset = IntOffset.Zero, srcSize = IntSize(507, 180),
-                            dstSize = IntSize(507, 180))
+                    clipPath(plaque) {
+                        clipPath(opening, ClipOp.Difference) {
+                            drawImage(art, srcOffset = IntOffset.Zero, srcSize = IntSize(507, 180),
+                                dstSize = IntSize(507, 180))
+                        }
                     }
                 }
                 val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -123,9 +137,47 @@ private fun FreeHeader(
                 drawContext.canvas.nativeCanvas.drawTextOnPath(title, arc, 0f, 0f, ink)
             }
             if (art != null) {
-                drawImage(art, srcOffset = IntOffset(0, 180), srcSize = IntSize(507, 224),
-                    dstOffset = IntOffset(0, (180 * sx).toInt()),
-                    dstSize = IntSize(size.width.toInt(), (224 * sy).toInt() + 1))
+                // Use the entire stone base at the edges without importing the first difficulty card.
+                translate(top = 180 * sx) {
+                    scale(sx, sy, Offset.Zero) {
+                        val book = Path().apply {
+                            moveTo(1f, 245f)
+                            lineTo(19f, 211f)
+                            quadraticTo(24f, 181f, 58f, 174f)
+                            lineTo(29f, 166f)
+                            lineTo(45f, 128f)
+                            lineTo(16f, 128f)
+                            quadraticTo(23f, 101f, 60f, 102f)
+                            lineTo(40f, 70f)
+                            lineTo(76f, 70f)
+                            lineTo(68f, 51f)
+                            lineTo(94f, 65f)
+                            lineTo(92f, 42f)
+                            lineTo(116f, 15f)
+                            quadraticTo(190f, -7f, 235f, 21f)
+                            quadraticTo(237f, 2f, 247f, 2f)
+                            lineTo(295f, 2f)
+                            lineTo(310f, 14f)
+                            lineTo(400f, 19f)
+                            lineTo(429f, 84f)
+                            quadraticTo(443f, 58f, 461f, 103f)
+                            quadraticTo(490f, 100f, 482f, 136f)
+                            lineTo(496f, 174f)
+                            lineTo(480f, 173f)
+                            lineTo(498f, 234f)
+                            lineTo(478f, 253f)
+                            quadraticTo(467f, 224f, 441f, 224f)
+                            lineTo(64f, 224f)
+                            quadraticTo(33f, 224f, 26f, 260f)
+                            lineTo(1f, 267f)
+                            close()
+                        }
+                        clipPath(book) {
+                            drawImage(art, srcOffset = IntOffset(0, 180), srcSize = IntSize(507, 268),
+                                dstSize = IntSize(507, 268))
+                        }
+                    }
+                }
             }
         }
         val touch = maxOf(48.dp, u * 70)
@@ -253,17 +305,10 @@ private fun TimerCaption(u: Dp, modifier: Modifier) {
 
 @Composable
 private fun FreeStartButton(u: Dp, modifier: Modifier, enabled: Boolean, start: () -> Unit) {
-    val pill = RoundedCornerShape(50)
     Box(modifier.alpha(if (enabled) 1f else .62f), contentAlignment = Alignment.Center) {
-        Flashes(Modifier.align(Alignment.CenterStart).padding(start = u * 15).size(u * 40, u * 93))
-        Flashes(Modifier.align(Alignment.CenterEnd).padding(end = u * 12).size(u * 40, u * 93)
-            .graphicsLayer { scaleX = -1f })
-        Box(Modifier.size(u * 397, u * 114).headerPress(enabled = enabled, onClick = start)
-            .shadow(u * 8, pill).background(Color(0xFFD58A00), pill).padding(bottom = u * 6)
-            .background(Brush.verticalGradient(0f to Color(0xFFFFFCCA), .1f to Color(0xFFFFED36),
-                .32f to Color(0xFFFFDC00), .92f to Color(0xFFFFC900), 1f to Color(0xFFFFB200)), pill)
-            .border(u * 3, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFDB00))), pill),
-            contentAlignment = Alignment.Center) {
+        Box(Modifier.size(u * 397, u * 114)
+            .headerPress(enabled = enabled, onClick = start)
+            .goldPlayArtwork(), contentAlignment = Alignment.Center) {
             ReferenceText("Начать игру", Modifier.width(u * 311), 56 * u.value, FreeInk, maxLines = 1)
         }
     }
