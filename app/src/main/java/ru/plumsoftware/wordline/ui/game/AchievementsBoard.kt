@@ -28,8 +28,7 @@ private enum class AwardArt(val x: Int, val y: Int, val w: Int, val h: Int) {
     Star(1050, 403, 124, 122),
     Book(1061, 543, 99, 114),
     Bulb(1061, 673, 103, 120),
-    Compass(1061, 807, 103, 119),
-    Flowers(1032, 938, 504, 86)
+    Compass(1061, 807, 103, 119)
 }
 
 private val featured = listOf("ACH01", "ACH04", "ACH07", "ACH12")
@@ -63,7 +62,6 @@ internal fun AchievementsBoard(
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     CompositionLocalProvider(LocalReferenceFont provides Redesign.homeFont) {
         Box(Modifier.fillMaxSize()) {
-            SeaBackdrop(highContrast, shop = false)
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 // All positions use the 401 × 809 design. Keep the back button outside the scroll area.
                 val u = maxWidth / 401
@@ -92,10 +90,6 @@ internal fun AchievementsBoard(
                             first = item.id == rows.first().id, busy = busy,
                             details = { selected = item.id }, claim = { claim(item.id) })
                     }
-                }
-                if (!highContrast && footer > 0.dp) {
-                    AwardImage(atlas, AwardArt.Flowers, Modifier.align(Alignment.BottomCenter)
-                        .fillMaxWidth().height(minOf(footer, u * 68)))
                 }
                 RoundBackButton(Modifier.offset(u * 11, u * 4).size(maxOf(48.dp, u * 48)), u * 46, back)
                 AwardPaper(Modifier.offset(u * 79, u * 4).size(u * 262, u * 50), u * 26) {
@@ -131,12 +125,16 @@ private fun AwardImage(atlas: ImageBitmap?, art: AwardArt, modifier: Modifier) {
         .drawWithContent {
             drawContent()
             val fade = when (art) {
-                AwardArt.Cup, AwardArt.Flowers -> Brush.verticalGradient(
-                    0f to Color.Transparent, .09f to Color.Black, 1f to Color.Black)
+                AwardArt.Cup -> Brush.verticalGradient(
+                    0f to Color.Transparent, .13f to Color.Black, .91f to Color.Black, 1f to Color.Transparent)
                 else -> Brush.radialGradient(.82f to Color.Black, 1f to Color.Transparent,
                     radius = size.height * .57f)
             }
             drawRect(fade, blendMode = BlendMode.DstIn)
+            if (art == AwardArt.Cup) {
+                drawRect(Brush.horizontalGradient(0f to Color.Transparent, .15f to Color.Black,
+                    .85f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            }
         }, contentScale = ContentScale.FillBounds)
 }
 

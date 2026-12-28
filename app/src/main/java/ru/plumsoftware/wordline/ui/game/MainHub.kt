@@ -98,7 +98,11 @@ internal fun HubFrame(state: AppState,route: String,navigate: (String)->Unit,mar
             val worldIndex = (homeLevel(state) - 1) / 100
             WorldBackdrop(state, Modifier.fillMaxSize(), worldIndex, home = true)
         }
-        if (tab == 1 || tab == 2 || route == "wallet") {
+        // Render scenery outside the width-limited navigation content and safe insets.
+        if (route == "tasks") {
+            WorldBackdrop(state, Modifier.fillMaxSize().graphicsLayer { scaleX = -1f }, index = 0, home = true)
+        }
+        if (tab == 1 || tab == 2 || route in setOf("wallet", "settings", "freePlay", "achievements")) {
             SeaBackdrop(state.settings.highContrast, shop = tab == 2 || route == "wallet")
         }
         BoxWithConstraints(Modifier.widthIn(max=600.dp).fillMaxSize()) {

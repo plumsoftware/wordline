@@ -47,7 +47,6 @@ internal fun FreePlayScreen(state: AppState, play: (Int, Int) -> Unit, back: () 
     val art = gameBitmap(R.drawable.settings_art_atlas)
     CompositionLocalProvider(LocalReferenceFont provides Redesign.homeFont) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            SeaBackdrop(state.settings.highContrast, shop = false)
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val u = minOf(maxWidth / 507, 1.15.dp, maxOf(0.65.dp, maxHeight / 920))
                 val width = u * 507

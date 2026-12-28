@@ -14,6 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -27,18 +30,12 @@ import ru.plumsoftware.wordline.data.Setting
 
 // Decorative regions relative to the 506 × 1024 centre panel of the design sheet.
 private enum class SettingsArt(val x: Int, val y: Int, val width: Int, val height: Int) {
-    Sky(89, 0, 40, 67),
-    Crown(89, 0, 417, 85),
-    Left(0, 85, 122, 108),
-    Right(386, 85, 120, 108),
-    Arch(122, 141, 264, 52),
     Music(35, 225, 92, 83),
     Sound(35, 321, 92, 83),
     Vibration(35, 418, 92, 84),
     Language(41, 543, 65, 66),
     Help(41, 643, 68, 66),
-    Policy(43, 744, 74, 73),
-    Flowers(0, 912, 506, 112)
+    Policy(43, 744, 74, 73)
 }
 
 @Composable
@@ -64,19 +61,14 @@ internal fun RedesignSettingsScreen(
     var language by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalReferenceFont provides Redesign.homeFont) {
         Box(Modifier.fillMaxSize()) {
-            SeaBackdrop(settings.highContrast, shop = false)
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val u = minOf(maxWidth / 506, (maxHeight / 1024).coerceAtLeast(maxWidth / 556))
                 val width = u * 506
                 val header = u * 193
-                val panelHeight = maxOf(maxHeight - header, u * 831)
+                val panelHeight = u * 735
                 Column(Modifier.fillMaxSize().padding(top = header).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.width(width).height(panelHeight)) {
-                        if (!settings.highContrast) {
-                            SettingsDecoration(atlas, SettingsArt.Flowers,
-                                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(u * 112))
-                        }
                         SettingsPaper(Modifier.offset(u * 12, u * 2).size(u * 478, u * 685), u * 45, u)
                         fun slot(y: Int, h: Int, inset: Int = 24) =
                             Modifier.offset(u * inset, u * (y - 193)).size(u * (506 - 2 * inset), u * h)
@@ -99,6 +91,7 @@ internal fun RedesignSettingsScreen(
                     }
                     Column(Modifier.width(width).padding(horizontal = u * 16).padding(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PermissionSettings(settings.taskNotifications, state.busy, reminderDecision)
                         SettingsPaper(Modifier.fillMaxWidth().heightIn(min = 60.dp)
                             .toggleable(settings.adsAllowed, !state.busy, Role.Switch) { change(Setting.ADS_ALLOWED, it) },
                             22.dp, u) {
@@ -107,7 +100,6 @@ internal fun RedesignSettingsScreen(
                                 SettingsSwitch(settings.adsAllowed, u)
                             }
                         }
-                        HomeReminder(state.busy, reminderDecision, settingsEnabled = settings.taskNotifications)
                         listOf("Удобство" to accessibility, "Сохранение" to save, "Об игре" to about)
                             .forEach { (label, action) ->
                                 RedesignButton(label, Modifier.fillMaxWidth(), cream = true, onClick = action)
@@ -131,35 +123,54 @@ private fun SettingsHeader(atlas: ImageBitmap?, u: Dp, modifier: Modifier, back:
     val resources = LocalContext.current.resources
     val face = remember(resources) { resources.getFont(R.font.nunito_black) }
     val title = "Настройки"
-    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF007DA9), Color(0xFF16ABD6), Color(0xFF008C9E))))) {
-        if (atlas == null) {
-            TitleCard(title, Modifier.align(Alignment.Center).size(u * 385, u * 98))
-        } else {
-            SettingsDecoration(atlas, SettingsArt.Sky, Modifier.size(u * 90, u * 86)
-                .graphicsLayer { scaleX = -1f })
-            // The lemon, leaves and curved edges surround a separately rendered title.
-            Box(Modifier.offset(u * 117, u * 82).size(u * 273, u * 62)
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFECD2), Color(0xFFF9E1BC)))))
-            for (art in listOf(SettingsArt.Crown, SettingsArt.Left, SettingsArt.Right, SettingsArt.Arch)) {
-                SettingsDecoration(atlas, art, Modifier.offset(u * art.x, u * art.y)
-                    .size(u * art.width, u * art.height))
+    Box(modifier) {
+        // Only the plaque belongs to the header. The sky behind Back is the full-screen sea.
+        Canvas(Modifier.matchParentSize().semantics { heading(); contentDescription = title }) {
+            scale(size.width / 506f, size.height / 193f, Offset.Zero) {
+                val plaque = Path().apply {
+                    moveTo(56f, 134f)
+                    quadraticTo(56f, 103f, 91f, 108f)
+                    quadraticTo(106f, 71f, 146f, 69f)
+                    lineTo(174f, 49f)
+                    lineTo(170f, 47f)
+                    quadraticTo(186f, 31f, 219f, 37f)
+                    lineTo(213f, 17f)
+                    quadraticTo(231f, 17f, 243f, 24f)
+                    quadraticTo(263f, 11f, 287f, 25f)
+                    lineTo(310f, 22f)
+                    lineTo(301f, 37f)
+                    quadraticTo(322f, 36f, 334f, 49f)
+                    lineTo(355f, 70f)
+                    quadraticTo(395f, 72f, 411f, 108f)
+                    cubicTo(464f, 100f, 459f, 184f, 384f, 170f)
+                    cubicTo(300f, 152f, 211f, 151f, 120f, 170f)
+                    quadraticTo(62f, 179f, 56f, 134f)
+                    close()
+                }
+                drawPath(plaque, Brush.verticalGradient(listOf(Color(0xFFFFF1DC), Color(0xFFF9E1BC)), 55f, 159f))
+                if (atlas != null) {
+                    val lettering = Path().apply {
+                        addRoundRect(RoundRect(124f, 82f, 384f, 143f, CornerRadius(10f)))
+                    }
+                    clipPath(plaque) {
+                        clipPath(lettering, ClipOp.Difference) {
+                            drawImage(atlas, srcOffset = IntOffset(517, 0), srcSize = IntSize(506, 193),
+                                dstSize = IntSize(506, 193))
+                        }
+                    }
+                }
+                val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    typeface = face
+                    color = 0xff041c14.toInt()
+                    textSize = 53.7f
+                    textScaleX = 252f / measureText(title)
+                }
+                val arc = android.graphics.Path().apply {
+                    moveTo(128f, 135f)
+                    quadTo(254f, 104f, 380f, 135f)
+                }
+                drawContext.canvas.nativeCanvas.drawTextOnPath(title, arc, 0f, 0f, ink)
             }
-            Box(Modifier.offset(u * 124, u * 83).size(u * 260, u * 61)
-                .semantics { heading(); contentDescription = title }.drawWithCache {
-                    val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        typeface = face
-                        color = 0xff041c14.toInt()
-                        textSize = size.height * .88f
-                        textScaleX = size.width * .97f / measureText(title)
-                    }
-                    val arc = android.graphics.Path().apply {
-                        moveTo(0f, size.height * .85f)
-                        quadTo(size.width / 2, size.height * .59f, size.width, size.height * .85f)
-                    }
-                    onDrawBehind {
-                        drawContext.canvas.nativeCanvas.drawTextOnPath(title, arc, size.width * .015f, 0f, ink)
-                    }
-                })
         }
         val target = maxOf(48.dp, u * 74)
         RoundBackButton(Modifier.offset(x = (u * 52 - target / 2).coerceAtLeast(0.dp),

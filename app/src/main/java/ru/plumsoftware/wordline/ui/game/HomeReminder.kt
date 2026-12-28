@@ -17,7 +17,7 @@ import androidx.core.content.ContextCompat
 import ru.plumsoftware.wordline.notifications.GameNotifications
 
 @Composable
-internal fun HomeReminder(busy: Boolean, decide: (Boolean) -> Unit, compact: Boolean = false, settingsEnabled: Boolean? = null) {
+internal fun HomeReminder(busy: Boolean, decide: (Boolean) -> Unit, compact: Boolean = false) {
     val context = LocalContext.current
     fun allowed() = GameNotifications.canPost(context, GameNotifications.TASKS_CHANNEL)
     val openSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -31,9 +31,6 @@ internal fun HomeReminder(busy: Boolean, decide: (Boolean) -> Unit, compact: Boo
     val ask = Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context,
         Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     val needsSettings = !ask && !allowed()
-    val systemSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (settingsEnabled == true && !allowed()) decide(false)
-    }
     val enable: () -> Unit = {
         when {
             ask -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -42,27 +39,8 @@ internal fun HomeReminder(busy: Boolean, decide: (Boolean) -> Unit, compact: Boo
         }
     }
     val action = if (needsSettings) "В настройки" else "Включить"
-    PlaySurface(Modifier.fillMaxWidth(if (settingsEnabled == null) .94f else 1f).padding(vertical = 4.dp), 24.dp) {
-        if (settingsEnabled != null) {
-            Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DailyArt(8, Modifier.size(46.dp))
-                    ReferenceText("Уведомления о заданиях", Modifier.weight(1f), 18f, maxLines = 2)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PlaySurface(Modifier.weight(1f).height(48.dp), 22.dp, Redesign.yellow,
-                        enabled = !busy, onClick = { if (settingsEnabled) decide(false) else enable() }) {
-                        ReferenceText(if (settingsEnabled) "Выключить" else action, size = 17f, maxLines = 1)
-                    }
-                    if (!needsSettings || settingsEnabled) {
-                        PlaySurface(Modifier.weight(1.25f).height(48.dp), 22.dp, enabled = !busy,
-                            onClick = { systemSettings.launch(openSettings) }) {
-                            ReferenceText("Настройки Android", size = 15f, maxLines = 1)
-                        }
-                    }
-                }
-            }
-        } else if (compact) {
+    PlaySurface(Modifier.fillMaxWidth(.94f).padding(vertical = 4.dp), 24.dp) {
+        if (compact) {
             Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 DailyArt(8, Modifier.size(36.dp))
                 ReferenceText("Напоминать о заданиях?", Modifier.weight(1f).height(48.dp), 15f, maxLines = 2)

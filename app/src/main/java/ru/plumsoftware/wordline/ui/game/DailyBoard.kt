@@ -56,7 +56,6 @@ internal fun DailyBoard(
     if (!claimed) gameBitmap(R.drawable.reward_ribbon_gift)
     CompositionLocalProvider(LocalReferenceFont provides Redesign.homeFont, LocalDailyAtlas provides atlas) {
         Box(Modifier.fillMaxSize()) {
-            WorldBackdrop(state, Modifier.fillMaxSize().graphicsLayer { scaleX = -1f }, index = 0, home = true)
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val width = maxWidth
                 val height = maxOf(maxHeight, width * 1.82f, 600.dp)
