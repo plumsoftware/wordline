@@ -27,6 +27,12 @@ class SettingsRepository(context: Context) {
         p[backgroundKey] ?: 0,p[themeKey] ?: "day",p[seenKey] ?: emptySet(),
         p[key(Setting.TASK_NOTIFICATIONS)] ?: false,p[key(Setting.NOTIFICATION_PROMPTED)] ?: false)}
     suspend fun markSeen(keys: Set<String>) {if(keys.isNotEmpty()) store.edit {it[seenKey]=(it[seenKey] ?: emptySet())+keys}}
+    suspend fun reminderDecision(enabled: Boolean) {
+        store.edit {
+            it[key(Setting.NOTIFICATION_PROMPTED)] = true
+            it[key(Setting.TASK_NOTIFICATIONS)] = enabled
+        }
+    }
     suspend fun set(setting: Setting,value: Boolean) {store.edit {it[key(setting)]=value}}
     suspend fun appearance(background: Int,theme: String) {store.edit {it[backgroundKey]=background;it[themeKey]=theme}}
 }

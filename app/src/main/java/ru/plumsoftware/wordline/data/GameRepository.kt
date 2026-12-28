@@ -1,7 +1,12 @@
 package ru.plumsoftware.wordline.data
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ru.plumsoftware.wordline.game.*
@@ -15,9 +20,30 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
     internal val dao=db.gameDao()
     private val mutex=Mutex()
     var processStartActive: Long = 0; private set
-    val snapshot=combine(dao.observeProfile(),dao.observeCompletions(),dao.observeSessions(),dao.observeWorld()) { p,c,s,w ->
-        GameSnapshot(p,c.associateBy {it.levelId},s.associate {it.id to it.toDomain()},w?.let {worldFromJson(org.json.JSONObject(it.json))} ?: World(generation="loading",streakRun="loading"))
+    // Each collector keeps only the last set of rows. A move usually changes one session.
+    private val sessions = flow<Map<String, Session>> {
+        var previous = emptyMap<String, Pair<SessionRow, Session>>()
+        dao.observeSessions().collect { rows ->
+            val next = rows.associate { row ->
+                val old = previous[row.id]
+                row.id to (if (old != null && old.first == row) old else (row to row.toDomain()))
+            }
+            previous = next
+            emit(next.mapValues { it.value.second })
+        }
     }
+
+    val snapshot = combine(
+        dao.observeProfile(),
+        dao.observeCompletions().map { rows -> rows.associateBy { it.levelId } },
+        sessions,
+        dao.observeWorld().map { row ->
+            row?.let { worldFromJson(org.json.JSONObject(it.json)) } ?: World(generation="loading", streakRun="loading")
+        }
+    ) { profile, completions, games, world ->
+        GameSnapshot(profile, completions, games, world)
+    }.flowOn(Dispatchers.Default)
+
     internal fun resetActivityBaseline(value: Long) {processStartActive=value}
     internal suspend fun <T> exclusive(block: suspend () -> T): T = mutex.withLock { db.withTransaction {block()} }
     internal suspend fun world(): World = worldFromJson(org.json.JSONObject(requireNotNull(dao.world()).json))
@@ -279,13 +305,24 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
         }
         require(w.adTickets.values.none {it.status in setOf("pending","shown")}) {"Другое видео ещё открыто"}
         require(w.adTickets.values.count {it.date==w.effectiveDate && it.status in setOf("pending","shown","committed")}<economy.rewardedMax) {"Бонусные видео на сегодня закончились"}
-        if(placement=="win_extra") {
-            val s=requireNotNull(resultId?.let {dao.session(it)}).toDomain()
-            require(s.completed && !s.replay && s.mode!=Mode.TUTORIAL)
-            require(w.adTickets.values.none {it.resultId==resultId && it.placement==placement && it.status=="committed"}) {"Бонус уже получен"}
+        val reward = when (placement) {
+            "hint" -> 0L
+            "win_extra" -> {
+                val session = requireNotNull(resultId?.let { dao.session(it) }).toDomain()
+                require(session.completed && !session.replay && session.mode != Mode.TUTORIAL)
+                require(w.adTickets.values.none {
+                    it.resultId == resultId && it.placement == placement && it.status == "committed"
+                }) { "Бонус уже получен" }
+                // Match the actual result, including chest rewards credited during play.
+                require(session.reward > 0 && session.reward <= economy.cap - requireNotNull(dao.profile()).coins) {
+                    "Недостаточно места в кошельке для удвоения"
+                }
+                session.reward
+            }
+            else -> economy.rewarded
         }
-        val a=AdTicket(UUID.randomUUID().toString(),w.generation,placement,w.effectiveDate,resultId,
-            when(placement) {"hint"->0L;"win_extra"->economy.winExtra;else->economy.rewarded},hintKind=hintKind,hintTarget=hintTarget)
+        val a = AdTicket(UUID.randomUUID().toString(), w.generation, placement, w.effectiveDate,
+            resultId, reward, hintKind = hintKind, hintTarget = hintTarget)
         save(w.copy(adTickets=w.adTickets+(a.id to a)));a
     }
     suspend fun adShown(ticket: AdTicket) = exclusive {
@@ -323,8 +360,16 @@ class GameRepository(internal val db: GameDatabase, val campaign: Campaign,
             save(updated.copy(adTickets=updated.adTickets+(a.id to a.copy(status="committed",hintDefinition=note))))
             return@exclusive 0L
         }
-        val amount=record("ad:${ticket.id}","rewarded",ticket.placement,ticket.reward)
-        save(w.copy(adTickets=w.adTickets+(a.id to a.copy(status="committed"))));amount
+        // A delayed callback from a dismissed video can arrive after a retry.
+        if (a.placement == "win_extra" && w.adTickets.values.any {
+                it.placement == a.placement && it.resultId == a.resultId && it.status == "committed"
+            }) {
+            save(w.copy(adTickets = w.adTickets + (a.id to a.copy(status = "cancelled"))))
+            return@exclusive 0L
+        }
+        val amount = record("ad:${a.id}", "rewarded", a.placement, a.reward)
+        save(w.copy(adTickets = w.adTickets + (a.id to a.copy(status = "committed", reward = amount))))
+        amount
     }
     suspend fun committedAdReward(ticket: AdTicket): LedgerRow? = exclusive {
         check(world().generation==ticket.generation) {"Профиль изменился"}

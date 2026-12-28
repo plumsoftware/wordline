@@ -99,6 +99,7 @@ class GameViewModel(application: Application): AndroidViewModel(application) {
         val now=SystemClock.elapsedRealtime();if(now-lastShuffle<300 || _state.value.busy) return
         lastShuffle=now;command {it.shuffle(id)}
     }
+    fun reminderDecision(enabled: Boolean) = command { app.settings.reminderDecision(enabled) }
     fun setting(setting: Setting,value: Boolean)=command {app.settings.set(setting,value)}
     fun markSeen(keys: Set<String>) {
         if(keys.isEmpty()) return

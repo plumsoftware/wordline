@@ -13,13 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import ru.plumsoftware.wordline.R
 import ru.plumsoftware.wordline.game.*
 
@@ -29,22 +24,7 @@ internal val LocalNotices=staticCompositionLocalOf {HubNotices()}
 
 @Composable
 internal fun GeneratedPageTitle(title: String,modifier: Modifier) {
-    val resource=when(title) {
-        "Оформление"->R.drawable.title_appearance_hq
-        "Достижения"->R.drawable.title_achievements_hq
-        "Твой путь"->R.drawable.title_statistics_hq
-        else->R.drawable.title_collection_hq
-    }
-    val bitmap=ImageBitmap.imageResource(resource)
-    // Remove the generated transparent margins at draw time; keep each plaque at the same size.
-    val bounds=when(resource) {
-        R.drawable.title_appearance_hq->listOf(14,19,2159,640)
-        R.drawable.title_achievements_hq->listOf(6,39,2167,637)
-        R.drawable.title_statistics_hq->listOf(14,14,2159,660)
-        else->listOf(17,64,2154,643)
-    }
-    val painter=remember(bitmap,resource) {BitmapPainter(bitmap,IntOffset(bounds[0],bounds[1]),IntSize(bounds[2]-bounds[0],bounds[3]-bounds[1]))}
-    Image(painter,title,modifier,contentScale=ContentScale.FillBounds)
+    TitleCard(title, modifier)
 }
 internal fun ReferenceLayout.pageTitleFrame()=Modifier
     .offset(x=width*(10f/327f),y=height*(59f/referenceHeight)-width*(3.6f/327f))
@@ -82,7 +62,11 @@ internal fun HubFeatureShortcuts(modifier: Modifier,scale: Float=1f) {
     Row(modifier,horizontalArrangement=Arrangement.spacedBy((6*scale).dp)) {
         listOf(Triple("Достижения",R.drawable.hub_achievements_soft,"achievements"),Triple("Статистика",R.drawable.hub_statistics_soft,"statistics"),
             Triple("Оформление",R.drawable.hub_appearance_soft,"appearance")).forEach { (title,icon,route) ->
-            PlaySurface(Modifier.weight(1f).fillMaxHeight(),(16*scale).dp,onClick={hub.go(route)}) {
+            val open = { hub.go(route) }
+            val slot = Modifier.weight(1f).fillMaxHeight()
+            val achievement = route == "achievements"
+            PlaySurface(if (achievement) slot.headerPress(onClick = open) else slot,
+                (16*scale).dp, onClick = if (achievement) null else open) {
                 Column(Modifier.fillMaxSize().padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                     Box(Modifier.size((29*scale).dp)) {
                         Image(painterResource(icon),null,Modifier.fillMaxSize())
@@ -97,7 +81,8 @@ internal fun HubFeatureShortcuts(modifier: Modifier,scale: Float=1f) {
 
 @Composable
 internal fun HubFrame(state: AppState,route: String,navigate: (String)->Unit,markSeen: (Set<String>)->Unit,content: @Composable (Modifier)->Unit) {
-    val notices=notices(state)
+    val notices = remember(state.snapshot?.world, state.snapshot?.completions?.size,
+        state.campaign?.levels?.size, state.settings.seenContent) { notices(state) }
     val marks=when {
         route=="tasks"->notices.tasks
         route=="gift"->notices.gift
@@ -109,29 +94,92 @@ internal fun HubFrame(state: AppState,route: String,navigate: (String)->Unit,mar
     LaunchedEffect(route,marks) {if(marks.isNotEmpty()) markSeen(marks)}
     val tab=when(route) {"home"->0;"worlds"->1;"shop"->2;else->-1}
     CompositionLocalProvider(LocalHubNavigation provides HubNavigation(navigate,markSeen),LocalNotices provides notices) {
+        if (tab == 0) {
+            val worldIndex = (homeLevel(state) - 1) / 100
+            WorldBackdrop(state, Modifier.fillMaxSize(), worldIndex, home = true)
+        }
+        if (tab == 1 || tab == 2 || route == "wallet") {
+            SeaBackdrop(state.settings.highContrast, shop = tab == 2 || route == "wallet")
+        }
         BoxWithConstraints(Modifier.widthIn(max=600.dp).fillMaxSize()) {
-            val scale=(maxWidth.value/360f).coerceIn(.9f,1.25f)
+            val compactTabs = maxHeight < 520.dp
             Column(Modifier.fillMaxSize()) {
                 content(Modifier.weight(1f).fillMaxWidth())
-                if(tab>=0) MainTabs(tab,notices,Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=8.dp).height((78*scale).dp),scale,navigate)
+                if (tab >= 0) CompositionLocalProvider(LocalReferenceFont provides Redesign.homeFont) {
+                    MainTabs(tab, compact = compactTabs, navigate = navigate)
+                }
             }
         }
     }
 }
 
+private data class HubTab(
+    val title: String, val icon: Int, val route: String,
+    val iconWidth: Float, val iconHeight: Float, val iconTop: Float,
+)
+
+// Dimensions include the different transparent margins in each source icon.
+private val hubTabs = listOf(
+    HubTab("Играть", R.drawable.redesign_ic_play, "home", 66f, 66f, 20f),
+    HubTab("Миры", R.drawable.redesign_ic_worlds, "worlds", 123f, 96f, 2f),
+    HubTab("Магазин", R.drawable.redesign_ic_shop, "shop", 125f, 92f, 8f),
+)
+
 @Composable
-private fun MainTabs(selected: Int,notices: HubNotices,modifier: Modifier,scale: Float,navigate: (String)->Unit) {
-    val shape=RoundedCornerShape(26.dp)
-    Row(modifier.shadow(4.dp,shape).clip(shape).background(Brush.verticalGradient(PlayPaper)).selectableGroup()
-        .padding(5.dp),verticalAlignment=Alignment.CenterVertically) {
-        listOf(Triple("Играть",R.drawable.redesign_ic_play,"home"),Triple("Миры",R.drawable.redesign_ic_worlds,"worlds"),
-            Triple("Магазин",R.drawable.redesign_ic_shop,"shop")).forEachIndexed {index,(title,icon,route) ->
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp))
-                .then(if(index==selected) Modifier.background(Brush.verticalGradient(Redesign.yellow)) else Modifier)
-                .selectable(index==selected,role=Role.Tab,onClick={navigate(route)}),
-                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                Image(painterResource(icon),null,Modifier.size((35*scale).dp))
-                ReferenceText(title,size=16*scale,maxLines=1)
+private fun MainTabs(selected: Int, compact: Boolean, navigate: (String) -> Unit) {
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().navigationBarsPadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        contentAlignment = Alignment.Center,
+    ) {
+        // The approved panel occupies 561 x 151 pixels on a 622-pixel-wide screen.
+        val unit = minOf(maxWidth / 622f, if (compact) 64.dp / 151f else 110.dp / 151f)
+        val shape = RoundedCornerShape(unit * 51f)
+        val tile = RoundedCornerShape(unit * 39f)
+        val paper = Brush.verticalGradient(
+            0f to Color(0xFFFFF8E9), .13f to Color(0xFFFFEED7),
+            .83f to Color(0xFFF9E3C6), .96f to Color(0xFFFFEFD7), 1f to Color(0xFFD49D61)
+        )
+        val gold = Brush.verticalGradient(
+            0f to Color(0xFFFFFFCA), .05f to Color(0xFFFFF475),
+            .16f to Color(0xFFFFE525), .72f to Color(0xFFFFD604),
+            .92f to Color(0xFFFFCA00), .98f to Color(0xFFE59900), 1f to Color(0xFFFFC310)
+        )
+        Row(
+            Modifier.padding(top = if (compact) 4.dp else unit * 15f,
+                bottom = if (compact) 4.dp else unit * 23f)
+                .width(maxWidth * (561f / 622f)).height(unit * 151f)
+                .shadow(6.dp, shape).clip(shape).background(paper)
+                .border(unit * 4f, Color(0xFFFFF9EE), shape)
+                .selectableGroup().padding(horizontal = maxWidth * (14f / 622f)),
+        ) {
+            hubTabs.forEachIndexed { index, tab ->
+                val active = index == selected
+                Box(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .selectable(active, role = Role.Tab, onClick = { if (!active) navigate(tab.route) }),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    if (active) {
+                        Box(Modifier.align(Alignment.Center).fillMaxWidth(.945f).height(unit * 130f)
+                            .shadow(unit * 8f, tile).background(gold, tile)
+                            .border(unit * 2f, Brush.verticalGradient(
+                                listOf(Color(0xFFFFFFE0), Color(0x00FFFFE0), Color(0xFFFFBD12))
+                            ), tile)
+                            .padding(unit * 6f)
+                            .border(unit * 3f, Brush.verticalGradient(
+                                listOf(Color(0xE6FFFFFF), Color.Transparent), endY = with(androidx.compose.ui.platform.LocalDensity.current) {
+                                    (unit * 32f).toPx()
+                                }
+                            ), RoundedCornerShape(unit * 33f)))
+                    }
+                    GameArt(tab.icon, Modifier.offset(y = unit * tab.iconTop)
+                        .size(unit * tab.iconWidth, unit * tab.iconHeight))
+                    ReferenceText(tab.title,
+                        Modifier.fillMaxWidth(.94f).offset(y = unit * (if (active) 90f else 94f))
+                            .height(unit * 38f),
+                        size = 31f * unit.value, color = Color(0xFF032918), maxLines = 1)
+                }
             }
         }
     }

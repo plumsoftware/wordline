@@ -48,10 +48,7 @@ fun StreakScreen(state: AppState, vm: GameViewModel, back: ()->Unit) {
         VictoryLeaves(frame(213,149,69,75),false)
         StreakFlame(frame(89,55,151,167))
         ReferenceText(world.streak.toString(),frame(117,130,92,80),75*scale,Color(0xFF592400))
-        Box(frame(27,219,273,64).shadow(4.dp,VictoryBannerShape).clip(VictoryBannerShape)
-            .background(Brush.verticalGradient(PlayPaper))) {
-            ReferenceText("${world.streak} ${dayWord(world.streak)} подряд",Modifier.fillMaxSize().padding(horizontal=14.dp),32*scale)
-        }
+        TitleCard("${world.streak} ${dayWord(world.streak)} подряд", frame(27,219,273,64), 32*scale)
         PlaySurface(frame(8,315,311,76),23.dp) {
             Row(Modifier.fillMaxSize().padding(horizontal=(10*scale).dp,vertical=(10*scale).dp)) {
                 listOf("Пн","Вт","Ср","Чт","Пт","Сб","Вс").forEachIndexed { index,name ->
@@ -100,10 +97,7 @@ fun TrailScreen(state: AppState, vm: GameViewModel, back: ()->Unit, play: ()->Un
         PlaySurface(frame(51,204,225,43),25.dp) {
             ReferenceText("Личное приключение",Modifier.fillMaxSize().padding(top=(7*scale).dp),18*scale)
         }
-        Box(frame(29,158,271,62).shadow(4.dp,VictoryBannerShape).clip(VictoryBannerShape)
-            .background(Brush.verticalGradient(PlayPaper))) {
-            ReferenceText("Осенняя тропа",Modifier.fillMaxSize().padding(horizontal=8.dp),32*scale)
-        }
+        TitleCard("Осенняя тропа", frame(29,158,271,62), 32*scale)
         AutumnLeaf(frame(17,191,47,47).rotate(-61f))
         AutumnLeaf(frame(264,191,47,47).rotate(31f))
         PlaySurface(frame(56,300,216,58),31.dp) {
@@ -140,7 +134,7 @@ fun TrailScreen(state: AppState, vm: GameViewModel, back: ()->Unit, play: ()->Un
     }
     inspect?.let { target ->
         ReferenceModal({inspect=null},276f,bottom=false,widthFraction=.9f) {
-            ReferenceText("Этап $target",frame(20,22,287,39),29*scale)
+            TitleCard("Этап $target",frame(20,22,287,39),29*scale)
             AnimatedRewardImage(painterResource(if(target==10) R.drawable.item_coin_pile else if(target==20) {
                 if("trail:$target" in world.claims) R.drawable.gift_opened_original else R.drawable.item_gift_hq
             } else if("trail:$target" in world.claims) R.drawable.item_chest_open_hq else R.drawable.item_chest_closed_hq),null,frame(121,70,85,77),animate="trail:$target" !in world.claims)

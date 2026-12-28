@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher mask covers the central 72 of 108 dp. Bleed past it to hide the white margin. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="15%">
+    <bitmap android:src="@drawable/slova_sunset" android:gravity="fill" android:filter="true" />
+</inset>

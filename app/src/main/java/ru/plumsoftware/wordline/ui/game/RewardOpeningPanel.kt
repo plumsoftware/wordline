@@ -24,41 +24,45 @@ import ru.plumsoftware.wordline.R
 @Composable
 internal fun RewardOpeningPanel(receipt: RewardOpening,dismiss: ()->Unit) {
     key(receipt.id) {
-        val motion=LocalGameMotion.current
-        val context=LocalContext.current
-        val raw=if(receipt.gift) R.raw.gift_opening else R.raw.chest_opening
-        val movie by produceState<Movie?>(null,raw) {
-            value=withContext(Dispatchers.IO) {runCatching {context.resources.openRawResource(raw).use(Movie::decodeStream)}.getOrNull()}
+        if (receipt.gift) GiftReveal(receipt, dismiss)
+        else ChestReveal(receipt, dismiss)
+    }
+}
+
+@Composable
+private fun ChestReveal(receipt: RewardOpening, dismiss: () -> Unit) {
+    val motion=LocalGameMotion.current
+    val context=LocalContext.current
+    val raw=R.raw.chest_opening
+    val movie by produceState<Movie?>(null,raw) {
+        value=withContext(Dispatchers.IO) {runCatching {context.resources.openRawResource(raw).use(Movie::decodeStream)}.getOrNull()}
+    }
+    var started by remember {mutableStateOf(false)}
+    var ready by remember {mutableStateOf(!motion)}
+    LaunchedEffect(movie,motion) {
+        if(!motion || movie==null) {
+            // A decode failure falls back to the existing final artwork; it never loses a paid reward.
+            if(!motion) ready=true else {delay(3000);ready=true}
+        } else {started=true;delay(movie!!.duration().coerceAtLeast(1800).toLong());ready=true}
+    }
+    val counter=remember {Animatable(if(motion) 0f else receipt.amount.toFloat())}
+    LaunchedEffect(ready) {if(ready) counter.animateTo(receipt.amount.toFloat(),tween(if(motion) 650 else 0))}
+    ReferenceModal({if(ready) dismiss()},445f,bottom=false,widthFraction=.94f,leaves=true,animateAppearance=true) {
+        ReferenceText(if(ready) "Награда получена!" else "Открываем сундук…",
+            frame(20,25,287,43),27*scale)
+        ReferenceGlow(frame(24,61,279,265),animate=!ready)
+        Box(frame(49,71,229,239)) {
+            if(movie!=null && motion && !ready && started) {
+                AndroidView(factory={OpeningMovieView(it)},modifier=Modifier.fillMaxSize(),
+                    update={it.show(movie!!)},onReset=null,onRelease={it.release()})
+            } else Image(painterResource(if(ready) R.drawable.chest_opened_original else R.drawable.chest_closed_original),null,Modifier.fillMaxSize())
         }
-        var started by remember {mutableStateOf(false)}
-        var ready by remember {mutableStateOf(!motion)}
-        LaunchedEffect(movie,motion) {
-            if(!motion || movie==null) {
-                // A decode failure falls back to the existing final artwork; it never loses a paid reward.
-                if(!motion) ready=true else {delay(3000);ready=true}
-            } else {started=true;delay(movie!!.duration().coerceAtLeast(1800).toLong());ready=true}
+        CelebrationConfetti(Modifier.fillMaxSize(),seed=receipt.id.hashCode(),active=ready)
+        AnimatedVisibility(ready,frame(65,300,197,57),enter=fadeIn()+scaleIn(initialScale=.7f)) {
+            RewardPill(counter.value.toLong().coerceIn(0,receipt.amount),"",scale,Modifier.fillMaxSize())
         }
-        val counter=remember {Animatable(if(motion) 0f else receipt.amount.toFloat())}
-        LaunchedEffect(ready) {if(ready) counter.animateTo(receipt.amount.toFloat(),tween(if(motion) 650 else 0))}
-        ReferenceModal({if(ready) dismiss()},445f,bottom=false,widthFraction=.94f,leaves=true,animateAppearance=true) {
-            ReferenceText(if(ready) "Награда получена!" else if(receipt.gift) "Открываем подарок…" else "Открываем сундук…",
-                frame(20,25,287,43),27*scale)
-            ReferenceGlow(frame(24,61,279,265),animate=!ready)
-            Box(frame(49,71,229,239)) {
-                if(movie!=null && motion && !ready && started) {
-                    AndroidView(factory={OpeningMovieView(it)},modifier=Modifier.fillMaxSize(),
-                        update={it.show(movie!!)},onReset=null,onRelease={it.release()})
-                } else Image(painterResource(if(receipt.gift) {
-                    if(ready) R.drawable.gift_opened_original else R.drawable.gift_closed_original
-                } else if(ready) R.drawable.chest_opened_original else R.drawable.chest_closed_original),null,Modifier.fillMaxSize())
-            }
-            CelebrationConfetti(Modifier.fillMaxSize(),seed=receipt.id.hashCode(),active=ready)
-            AnimatedVisibility(ready,frame(65,300,197,57),enter=fadeIn()+scaleIn(initialScale=.7f)) {
-                RewardPill(counter.value.toLong().coerceIn(0,receipt.amount),"",scale,Modifier.fillMaxSize())
-            }
-            if(ready) ReferenceAction("Отлично!",frame(34,373,259,55),scale,onClick=dismiss)
-            else ReferenceText("Сейчас откроется",frame(34,373,259,55),18*scale)
-        }
+        if(ready) ReferenceAction("Отлично!",frame(34,373,259,55),scale,onClick=dismiss)
+        else ReferenceText("Сейчас откроется",frame(34,373,259,55),18*scale)
     }
 }
 

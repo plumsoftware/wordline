@@ -23,7 +23,7 @@ internal fun RedesignDialog(title: String, dismiss: () -> Unit, content: @Compos
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    ReferenceText(title, Modifier.weight(1f), 28f)
+                    TitleCard(title, Modifier.weight(1f).padding(end = 6.dp).height(56.dp), 26f)
                     ReferenceBack(Modifier.size(48.dp), dismiss, R.drawable.game_ic_close, "Закрыть")
                 }
                 content()
@@ -43,16 +43,5 @@ internal fun RedesignPausePanel(state: AppState, session: Session, dismiss: () -
             restart { confirm = false; dismiss() }
         })
         RedesignButton("Отмена", Modifier.fillMaxWidth(), cream = true, onClick = { confirm = false })
-    } else RedesignDialog("Пауза", dismiss) {
-        ReferenceText(if (session.mode == ru.plumsoftware.wordline.game.Mode.FREE) "Свободная игра" else "Уровень ${session.levelId}", size = 19f)
-        listOf(Triple("Звук", Setting.EFFECTS, state.settings.effects), Triple("Вибрация", Setting.VIBRATION, state.settings.vibration)).forEach { (label, setting, enabled) ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ReferenceText(label, Modifier.weight(1f), 22f)
-                ReferenceToggle(enabled, !state.busy, Modifier.size(64.dp, 48.dp).semantics { contentDescription = label }) { change(setting, it) }
-            }
-        }
-        RedesignButton("Продолжить", Modifier.fillMaxWidth(), onClick = dismiss)
-        RedesignButton("Начать заново", Modifier.fillMaxWidth(), cream = true, enabled = !state.busy, onClick = { confirm = true })
-        RedesignButton("На главную", Modifier.fillMaxWidth(), cream = true, enabled = !state.busy, onClick = home)
-    }
+    } else PauseBoard(state, session, dismiss, home, { confirm = true }, change)
 }

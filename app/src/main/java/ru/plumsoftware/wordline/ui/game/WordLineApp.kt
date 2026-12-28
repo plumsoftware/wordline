@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +56,7 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
         launchPresented = true
     }
     GameTheme(state.settings.highContrast,theme,reduceMotion=state.settings.reduceMotion) {
+        PrepareHubArt()
         val initialSnapshot = state.snapshot
         if (!launchPresented || state.loading || state.campaign == null ||
             initialSnapshot?.profile == null || initialSnapshot.world.effectiveDate.isBlank()) {
@@ -70,30 +72,14 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
                 consumeNotification()
             }
         }
-        var notificationPrompt by rememberSaveable {mutableStateOf(false)}
-        LaunchedEffect(route,state.settings.notificationPrompted) {
-            if(route=="tasks" && !state.settings.notificationPrompted) notificationPrompt=true
+        val drawsOwnBackground = when (route) {
+            "home", "welcome", "tasks", "worlds", "shop", "wallet", "settings", "freePlay",
+            "achievements", "game/{id}", "result/{id}" -> true
+            else -> false
         }
-        if(notificationPrompt) NotificationPreferences(state,vm::setting) {
-            notificationPrompt=false
-            vm.setting(ru.plumsoftware.wordline.data.Setting.NOTIFICATION_PROMPTED,true)
-        }
-        var previousDay by rememberSaveable(initialSnapshot.world.generation) {mutableStateOf(initialSnapshot.world.effectiveDate)}
-        var newTasks by rememberSaveable(initialSnapshot.world.generation) {mutableStateOf(false)}
-        LaunchedEffect(initialSnapshot.world.effectiveDate) {
-            if(initialSnapshot.world.effectiveDate>previousDay) newTasks=true
-            previousDay=initialSnapshot.world.effectiveDate
-        }
-        if(newTasks && route in setOf("home","tasks") && !notificationPrompt) ReferenceModal({newTasks=false},240f,bottom=false) {
-            ReferenceText("Новые задания!",frame(20,24,287,42),28*scale)
-            ReferenceText("Ежедневные задания обновились. Находи слова и забирай монеты!",frame(25,82,277,64),20*scale)
-            ReferenceAction("К заданиям",frame(38,166,251,48),scale*.8f,onClick={
-                newTasks=false
-                if(route!="tasks") nav.navigate("tasks") {launchSingleTop=true}
-            })
-        }
-
-        Landscape(state.settings.highContrast,background,theme,animate=route in setOf("article/{kind}","wallet","help","debugAds","extraPostcard/{id}")) {
+        Landscape(state.settings.highContrast, background, theme,
+            animate = route in setOf("article/{kind}", "help", "debugAds", "extraPostcard/{id}"),
+            drawScenery = !drawsOwnBackground || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > 600) {
             var gameUnpaused by remember {mutableStateOf(true)}
             val adActive=ad.phase in setOf("loading","showing","committing","storageError")
             val audioActive=foreground && !adActive && state.filePhase !in setOf("reading","applying","preparing") && route!="save" && (route!="game/{id}" || gameUnpaused)
@@ -111,24 +97,42 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
                     generation=current
                 }
             }
-            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter) {
+            val soften = state.rewardOpening?.gift == true && ad.phase == "idle"
+            Box(Modifier.fillMaxSize().then(if (soften) Modifier.blur(2.dp) else Modifier),
+                contentAlignment = Alignment.TopCenter) {
                 val campaign=state.campaign;val snapshot=state.snapshot
                 if(campaign!=null && snapshot?.profile!=null && snapshot.world.effectiveDate.isNotBlank()) {
                     val game:(String)->Unit={id ->nav.navigate("game/$id") {launchSingleTop=true}}
+                    fun campaignHint(hint: ShopHint) {
+                        vm.start { id ->
+                            game(id)
+                            nav.currentBackStackEntry?.savedStateHandle?.set("shopHint", hint.name)
+                        }
+                    }
                     fun home() {nav.navigate("home") {popUpTo("home") {inclusive=true}}}
-                    HubFrame(state,route,{target ->
+                    fun openHubDestination(target: String) {
+                        if (nav.currentDestination?.route == target) return
+                        // Home is the retained root. Restoring its saved stack can reopen a tab above it.
+                        if (target == "home") {
+                            if (!nav.popBackStack("home", inclusive = false, saveState = true)) home()
+                            return
+                        }
                         nav.navigate(target) {
-                            if(target in setOf("home","worlds","shop")) {popUpTo("home") {saveState=true};restoreState=true}
+                            if (target == "worlds" || target == "shop") {
+                                popUpTo("home") { saveState = true }
+                                restoreState = true
+                            }
                             launchSingleTop=true
                         }
-                    },vm::markSeen) {navModifier ->
+                    }
+                    HubFrame(state,route,::openHubDestination,vm::markSeen) {navModifier ->
                         NavHost(navController=nav,startDestination="entry",modifier=navModifier,
                             enterTransition={androidx.compose.animation.EnterTransition.None},exitTransition={androidx.compose.animation.ExitTransition.None}) {
                             composable("entry") {LaunchedEffect(Unit) {nav.navigate(if(state.settings.onboardingCompleted) "home" else "welcome") {popUpTo("entry") {inclusive=true}}}}
                             composable("welcome") {WelcomeScreen(state.busy,onStart={vm.onboard(true) {id ->nav.navigate("home") {popUpTo("welcome") {inclusive=true}};if(id!=null) game(id)}},onSkip={vm.onboard(false) {nav.navigate("home") {popUpTo("welcome") {inclusive=true}}}},onPrivacy={nav.navigate("article/privacy")},highContrast=state.settings.highContrast)}
-                            composable("home") {HomeScreen(state,play={vm.start(navigate=game)},map={nav.navigate("worlds")},settings={nav.navigate("settings")},tasks={nav.navigate("tasks")},gift={nav.navigate("gift")},wallet={nav.navigate("shop")},collection={nav.navigate("collection")})}
+                            composable("home") {HomeScreen(state,reminderDecision=vm::reminderDecision,play={vm.start(navigate=game)},map={openHubDestination("worlds")},settings={nav.navigate("settings")},tasks={nav.navigate("tasks")},gift={nav.navigate("gift")},wallet={openHubDestination("shop")},collection={nav.navigate("collection")})}
                             composable("worlds") {WorldsScreen(state,play={level,replay ->vm.start(level,replay,game)},select={vm.appearance(it,"day")})}
-                            composable("shop") {ShopScreen(state,vm)}
+                            composable("shop") { ShopScreen(state, vm, chooseHint = ::campaignHint) }
                             composable("freePlay") {FreePlayScreen(state,play={min,max -> vm.free(min,max,game)},back={nav.popBackStack()})}
                             composable("tasks") {RedesignDailyScreen(state,vm,back={nav.popBackStack()},
                                 play={
@@ -165,13 +169,33 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
                                 val index=requireNotNull(entry.arguments).getInt("index")
                                 UnlockScreen(index) {vm.locationSeen(index) {nav.navigate("map") {popUpTo("home")}}}
                             }
-                            composable("settings") {RedesignSettingsScreen(state,back={nav.popBackStack()},change=vm::setting,help={nav.navigate("help")},save={nav.navigate("save")},about={nav.navigate("about")},accessibility={nav.navigate("accessibility")})}
+                            composable("settings") {
+                                RedesignSettingsScreen(
+                                    state, reminderDecision = vm::reminderDecision, change = vm::setting,
+                                    back = { nav.popBackStack() }, help = { nav.navigate("help") },
+                                    privacy = { nav.navigate("article/privacy") }, save = { nav.navigate("save") },
+                                    about = { nav.navigate("about") }, accessibility = { nav.navigate("accessibility") },
+                                )
+                            }
                             composable("accessibility") {AccessibilityScreen(state,vm,back={nav.popBackStack()})}
                             composable("save") {SaveScreen(state,vm,back={nav.popBackStack()})}
                             composable("about") {AboutScreen(back={nav.popBackStack()},article={nav.navigate("article/$it")},help={nav.navigate("help")},debug={nav.navigate("debugAds")},highContrast=state.settings.highContrast)}
                             if(ru.plumsoftware.wordline.BuildConfig.DEBUG) composable("debugAds") {DebugAdsScreen(state,ad,back={nav.popBackStack()})}
                             composable("article/{kind}") {entry ->ArticleScreen(entry.arguments?.getString("kind") ?: "privacy",back={nav.popBackStack()})}
-                            composable("wallet") {ShopScreen(state,vm,back={nav.popBackStack()})}
+                            composable("wallet") { wallet ->
+                                val source = remember(wallet) {
+                                    nav.previousBackStackEntry?.takeIf { it.destination.route == "game/{id}" }
+                                }
+                                val playing = source?.arguments?.getString("id")?.let(snapshot.sessions::get)
+                                    ?.takeUnless { it.completed }
+                                ShopScreen(state, vm, gameSession = playing, back = { nav.popBackStack() },
+                                    chooseHint = { hint ->
+                                        if (source != null && playing != null) {
+                                            source.savedStateHandle["shopHint"] = hint.name
+                                            nav.popBackStack()
+                                        } else campaignHint(hint)
+                                    })
+                            }
                             composable("help") {HelpScreen(state.economy,back={nav.popBackStack()})}
                             composable("game/{id}",arguments=listOf(navArgument("id") {type=NavType.StringType})) {entry ->
                                 val id=requireNotNull(entry.arguments?.getString("id"));val session=snapshot.sessions[id]
@@ -186,7 +210,12 @@ fun WordLineApp(vm: GameViewModel, openTasks: Boolean = false, consumeNotificati
                                             nav.navigate("result/$id") {popUpTo("game/$id") {inclusive=true};launchSingleTop=true}
                                         }
                                     }
-                                    GameScreen(state,session,onBack={home()},onMap={if(session.mode==Mode.DAILY) nav.navigate("calendar") {popUpTo("home")} else nav.navigate("map") {popUpTo("home")}},
+                                    val requestedHint by entry.savedStateHandle
+                                        .getStateFlow<String?>("shopHint", null).collectAsStateWithLifecycle()
+                                    GameScreen(state,session,
+                                        shopHint = ShopHint.entries.firstOrNull { it.name == requestedHint },
+                                        consumeShopHint = { entry.savedStateHandle.set<String?>("shopHint", null) },
+                                        onBack={home()},onMap={if(session.mode==Mode.DAILY) nav.navigate("calendar") {popUpTo("home")} else nav.navigate("map") {popUpTo("home")}},
                                         onSubmit={vm.submit(id,it)},onShuffle={vm.shuffle(id)},onHint={kind,target ->vm.purchase(id,kind,target)},
                                         onActive={gameUnpaused=it},onVideo={kind,target->vm.rewardHint(id,kind,target)},online=online,changeSetting=vm::setting,adPhase=ad.phase,onClueRead=vm::dismissClue,restart={done ->vm.restart(id,done)})
                                 } else Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {CircularProgressIndicator()}

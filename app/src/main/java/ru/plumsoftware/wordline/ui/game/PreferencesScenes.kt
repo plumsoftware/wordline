@@ -70,7 +70,7 @@ fun SettingsScreen(state: AppState, back: ()->Unit, change: (Setting,Boolean)->U
     }
     if(notificationSettings) NotificationPreferences(state,change) {notificationSettings=false}
     if(videoSettings) ReferenceModal({videoSettings=false},322f,bottom=false,widthFraction=.92f) {
-        ReferenceText("Видео с наградой",frame(20,20,287,42),27*scale)
+        TitleCard("Видео с наградой",frame(20,20,287,42),27*scale)
         SettingsItem("Загрузка видео",R.drawable.game_ic_play,frame(29,72,269,53),scale,!state.busy,state.settings.adsAllowed,
             change={change(Setting.ADS_ALLOWED,it)})
         ReferenceText("Рекламная сеть обрабатывает сетевые и технические данные при загрузке объявлений. Это необязательно для игры.",
@@ -102,7 +102,7 @@ fun AccessibilityScreen(state: AppState, vm: GameViewModel, back: ()->Unit) {
             change={vm.setting(Setting.CONTRAST,it)})
     }
     if(tapSettings) ReferenceModal({tapSettings=false},335f,bottom=false,widthFraction=.92f) {
-        ReferenceText("Ввод касаниями",frame(20,20,287,42),27*scale)
+        TitleCard("Ввод касаниями",frame(20,20,287,42),27*scale)
         SettingsItem("Нажимать буквы",R.drawable.game_ic_touch,frame(29,74,269,53),scale,!state.busy,state.settings.tapInput,
             change={vm.setting(Setting.TAP_INPUT,it)})
         ReferenceText("Нажимай на буквы, затем «Проверить». Стереть последнюю букву можно повторным нажатием. При TalkBack этот способ включается автоматически.",
@@ -162,7 +162,7 @@ fun SaveScreen(state: AppState, vm: GameViewModel, back: ()->Unit) {
             }
         }
         PlaySurface(frame(13,179,302,385),31.dp) {}
-        ReferenceText("Твой прогресс",frame(43,201,242,36),30*scale)
+        TitleCard("Твой прогресс",frame(43,201,242,36),30*scale)
         PlaySurface(frame(29,247,272,39),23.dp,colors=listOf(Color(0xFFCBF5DB),Color(0xFFCBF5DB))) {
             Row(Modifier.fillMaxSize().padding(horizontal=(30*scale).dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy((12*scale).dp)) {
@@ -186,7 +186,7 @@ fun SaveScreen(state: AppState, vm: GameViewModel, back: ()->Unit) {
         }
     }
     if(details) ReferenceModal({details=false},376f,bottom=false,widthFraction=.94f) {
-        ReferenceText("Сохранение прогресса",frame(20,18,287,43),27*scale)
+        TitleCard("Сохранение прогресса",frame(20,18,287,43),27*scale)
         val last=snapshot.world.lastExportAt
         val time=if(last==0L) "Экспортов пока не было" else "Последний экспорт: ${Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))}"
         ReferenceText("$time\n\nОблачной синхронизации нет. При удалении игры данные могут исчезнуть.\n\nПеред импортом создаётся страховочная копия. Хранятся три последние внутренние копии. Внешние файлы игра не удаляет. Настройки удобства устройства сохраняются.",

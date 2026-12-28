@@ -1,5 +1,11 @@
 package ru.plumsoftware.wordline.ui.game
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +24,10 @@ import ru.plumsoftware.wordline.game.Cell
 import ru.plumsoftware.wordline.game.Level
 import ru.plumsoftware.wordline.game.Session
 import ru.plumsoftware.wordline.game.visibleCells
+
+private val solvedTile = Brush.verticalGradient(listOf(Color(0xFF148351), Color(0xFF00613B), Color(0xFF003B26)))
+private val selectedTile = Brush.verticalGradient(Redesign.yellow)
+private val blankTile = Brush.verticalGradient(listOf(Color(0xFFF4D8B6), Color(0xFFFFE9CF), Color(0xFFF9DEB9)))
 
 @Composable
 internal fun ReferenceBoard(
@@ -43,9 +53,9 @@ internal fun ReferenceBoard(
     }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val tile = minOf(
-            (maxWidth - 24.dp) / level.columns,
+            maxWidth / level.columns,
             maxHeight / level.rows,
-            maxWidth * (44f / 327f),
+            maxWidth * .151f,
         ).coerceAtLeast(minimumTile)
         key(session.id) {
             val viewport = if (minimumTile > 0.dp) {
@@ -61,8 +71,19 @@ internal fun ReferenceBoard(
                                 val cell = Cell(row, column)
                                 Box(Modifier.size(tile), contentAlignment = Alignment.Center) {
                                     cells[cell]?.let { letter ->
-                                        PlaySurface(Modifier.fillMaxSize().padding(1.dp), tile * .23f,
-                                            colors = if (cell.key in visible) Redesign.green else if (cell in highlighted) Redesign.yellow else PlayPaper) {
+                                        val filled = cell.key in visible
+                                        val shape = RoundedCornerShape(tile * .17f)
+                                        val face = when {
+                                            filled -> solvedTile
+                                            cell in highlighted -> selectedTile
+                                            else -> blankTile
+                                        }
+                                        Box(Modifier.fillMaxSize().padding(tile * .023f)
+                                            .shadow(tile * .055f, shape)
+                                            .background(if (filled) Color(0xFF01261B) else Color(0xFFA97545), shape)
+                                            .padding(bottom = tile * .045f)
+                                            .background(face, shape)
+                                            .border(tile * .024f, if (filled) Color(0xFFBAE1BB) else Color(0xFFBD8955), shape)) {
                                             if (cell.key in visible) AnimatedCrosswordLetter(letter,revealRanks[cell.key],Modifier.fillMaxSize(),
                                                 if (fontScale > 1.15f) (if (large) 30f else 26f) else tile.value * if (large) .86f else .75f, color = Redesign.onGreen)
                                         }

@@ -54,7 +54,7 @@ fun AboutScreen(back: ()->Unit,article: (String)->Unit,help: ()->Unit,debug: ()-
         ReferenceText("Прогресс хранится на устройстве",frame(30,516,267,28),18*scale,Color(0xFF294A65),FontWeight.Medium,maxLines=1)
     }
     if(support) ReferenceModal({support=false},240f,bottom=false,widthFraction=.92f) {
-        ReferenceText("Поддержка",frame(20,18,287,40),28*scale)
+        TitleCard("Поддержка",frame(20,18,287,40),28*scale)
         ReferenceText(if(BuildConfig.SUPPORT_EMAIL.isBlank()) "Контакт поддержки пока не указан издателем." else BuildConfig.SUPPORT_EMAIL,frame(25,69,277,70),19*scale)
         ReferenceAction(if(BuildConfig.SUPPORT_EMAIL.isBlank()) "Понятно" else "Скопировать адрес",frame(25,164,277,52),scale,onClick={
             if(BuildConfig.SUPPORT_EMAIL.isNotBlank()) clipboard.setText(AnnotatedString(BuildConfig.SUPPORT_EMAIL))

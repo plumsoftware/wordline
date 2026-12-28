@@ -37,7 +37,7 @@ fun TasksScreen(state: AppState, vm: GameViewModel, calendar: ()->Unit, trail: (
         ReferenceBalance(snapshot.profile?.coins ?: 0,frame(163,14,92,37),scale)
         ReferenceBack(frame(272,14,42,38),settings,R.drawable.settings_hq,"Настройки")
         Icon(painterResource(R.drawable.home_mountain),null,frame(129,73,71,31),tint=Color.White)
-        ReferenceText("Маленькие\nпобеды",frame(40,109,248,69),34*scale,Color.White)
+        TitleCard("Маленькие победы",frame(40,109,248,69),30*scale)
         VictoryLeaves(frame(61,145,37,34),true)
         VictoryLeaves(frame(243,145,37,34),false)
         items.forEachIndexed { index,task ->
@@ -112,9 +112,9 @@ fun CalendarScreen(state: AppState, back: ()->Unit, play: (String)->Unit) {
         ReferenceBack(frame(12,13,41,38),back)
         ReferenceBalance(snapshot.profile?.coins ?: 0,frame(225,13,89,37),scale)
         ReferenceBack(frame(30,82,40,38),{showMonth(month.minusMonths(1))},R.drawable.game_ic_chevron_left,"Предыдущий месяц")
-        PlaySurface(frame(84,82,159,38),25.dp) {
+        run {
             val name=month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL",Locale.forLanguageTag("ru"))).replaceFirstChar {it.titlecase(Locale.forLanguageTag("ru"))}
-            ReferenceText(name,Modifier.fillMaxSize(),27*scale)
+            TitleCard(name,frame(84,82,159,38),27*scale)
         }
         PlaySurface(frame(258,82,40,38),20.dp,enabled=month<currentMonth,onClick={showMonth(month.plusMonths(1))},description="Следующий месяц") {
             Icon(painterResource(R.drawable.game_ic_chevron_right),null,tint=if(month<currentMonth) PlayInk else Color.Gray)

@@ -99,7 +99,7 @@ fun AppearanceScreen(state: AppState, vm: GameViewModel, back: ()->Unit) {
         }
     }
     locked?.let { message -> ReferenceModal({locked=null},223f,bottom=false,widthFraction=.92f) {
-        ReferenceText("Оформление закрыто",frame(20,20,287,40),26*scale)
+        TitleCard("Оформление закрыто",frame(20,20,287,40),26*scale)
         ReferenceText(message,frame(26,75,275,65),20*scale)
         ReferenceAction("Понятно",frame(44,161,239,44),scale*.8f,onClick={locked=null})
     } }
@@ -260,7 +260,7 @@ fun StatisticsScreen(state: AppState, back: ()->Unit) {
         if(values.all {it==0}) ReferenceText("Пока нет активности",frame(38,525,251,30),17*scale)
     }
     if(details) ReferenceModal({details=false},376f,bottom=false,widthFraction=.94f) {
-        ReferenceText("Статистика",frame(20,20,287,42),29*scale)
+        TitleCard("Статистика",frame(20,20,287,42),29*scale)
         ReferenceText("Найденные слова: ${world.totalWords}\nУникальные слова: ${world.uniqueWords.size}\nБонусные слова: ${world.bonusWords}\nБонусные сундуки: ${world.chests}\nПодсказки: ${world.hints}\nЛучшая серия: ${world.bestStreak} дней\n\nНаходки и уникальные слова — разные показатели.",
             frame(28,81,271,213),18*scale,align=TextAlign.Left)
         ReferenceAction("Понятно",frame(43,315,241,45),scale*.8f,onClick={details=false})

@@ -11,11 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
@@ -82,14 +79,14 @@ internal fun AnimatedScenery(resource: Int,modifier: Modifier=Modifier,topFracti
         }}
     }
     Box(modifier) {
-        if(topFraction>0f) {
-            val bitmap=ImageBitmap.imageResource(resource)
+        val bitmap = gameBitmap(resource)
+        if (bitmap != null && topFraction > 0f) {
             Canvas(Modifier.fillMaxSize()) {
                 val top=(bitmap.height*topFraction.coerceIn(0f,.8f)).toInt()
                 drawImage(bitmap,srcOffset=IntOffset(0,top),srcSize=IntSize(bitmap.width,bitmap.height-top),
                     dstSize=IntSize(size.width.toInt(),size.height.toInt()))
             }
-        } else Image(painterResource(resource),null,Modifier.fillMaxSize(),contentScale=contentScale)
+        } else if (bitmap != null) Image(bitmap,null,Modifier.fillMaxSize(),contentScale=contentScale)
         if(movie!=null) AndroidView(factory={SceneryLoopView(it)},modifier=Modifier.fillMaxSize(),
             update={it.scene(movie,topFraction,contentScale==ContentScale.Crop,motion && foreground)},
             onReset=null,onRelease={it.release()})

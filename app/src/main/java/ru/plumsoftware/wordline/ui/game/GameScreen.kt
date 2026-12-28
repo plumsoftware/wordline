@@ -24,6 +24,7 @@ import ru.plumsoftware.wordline.game.*
 fun GameScreen(state: AppState, session: Session, onBack: () -> Unit, onMap: () -> Unit,
                onSubmit: (String) -> Unit, onShuffle: () -> Unit, onHint: (Hint,String) -> Unit,
                onActive: (Boolean)->Unit = {}, onVideo: (Hint,String)->Unit = {_,_->}, online: Boolean = true,
+               shopHint: ShopHint? = null, consumeShopHint: () -> Unit = {},
                changeSetting: (Setting,Boolean)->Unit = {_,_->}, adPhase: String = "idle", onClueRead: ()->Unit = {}, restart: (() -> Unit) -> Unit) {
     val campaign=requireNotNull(state.campaign)
     val level=campaign.levelFor(session)
@@ -31,6 +32,19 @@ fun GameScreen(state: AppState, session: Session, onBack: () -> Unit, onMap: () 
     var bonus by rememberSaveable(session.id) { mutableStateOf(false) }
     var quickHint by remember(session.id) { mutableStateOf(false) }
     var hintKind by remember(session.id) { mutableStateOf<Hint?>(null) }
+    var hintRequest by remember(session.id) { mutableIntStateOf(0) }
+    LaunchedEffect(shopHint) {
+        if (shopHint != null) {
+            if (!session.completed && shopHint.available(session)) {
+                pause = false
+                bonus = false
+                hintRequest++
+                quickHint = shopHint == ShopHint.Letter
+                hintKind = shopHint.kind
+            }
+            consumeShopHint()
+        }
+    }
     // Keep this baseline above the idle-only panel: advertising temporarily removes that panel.
     val hintVideoReceived=rememberRewardReceived(state,"hint",session.id,hintKind)
     var inputEpoch by remember { mutableIntStateOf(0) }
@@ -81,9 +95,16 @@ fun GameScreen(state: AppState, session: Session, onBack: () -> Unit, onMap: () 
     if(adPhase=="idle") {
     if(pause) RedesignPausePanel(state,session,{pause=false;inputEpoch++},{pause=false;onBack()},restart,changeSetting)
     if(bonus) BonusWordsPanel(state,level,session,dismiss={bonus=false},selectHint={bonus=false;quickHint=false;hintKind=it})
-    hintKind?.let { kind -> HintPanel(state,level,session,kind,
-        quickLetter=quickHint,dismiss={hintKind=null},confirm={target ->hintKind=null;onHint(kind,target)},
-        video=if(session.replay || session.mode==Mode.TUTORIAL) null else {target ->onVideo(kind,target)},videoReceived=hintVideoReceived) }
+    hintKind?.let { kind ->
+        key(hintRequest) {
+            HintPanel(state, level, session, kind, quickLetter = quickHint,
+                dismiss = { hintKind = null },
+                confirm = { target -> hintKind = null; onHint(kind, target) },
+                video = if (session.replay || session.mode == Mode.TUTORIAL) null
+                    else { target -> onVideo(kind, target) },
+                videoReceived = hintVideoReceived)
+        }
+    }
     clueNotice?.let {ClueReadPanel(it.text,onClueRead)}
     }
 }

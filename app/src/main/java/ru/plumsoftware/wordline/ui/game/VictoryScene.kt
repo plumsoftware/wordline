@@ -77,7 +77,7 @@ fun ResultScreen(state: AppState, session: Session, onNext: () -> Unit, onHome: 
         },
         busy = state.busy || proceeding,
         showVideo = !session.replay && session.mode != Mode.TUTORIAL,
-        extraReward = state.economy.winExtra,
+        extraReward = session.reward,
         videoClaimed = claimed,
         videoReason = videoReason,
         highContrast = state.settings.highContrast,

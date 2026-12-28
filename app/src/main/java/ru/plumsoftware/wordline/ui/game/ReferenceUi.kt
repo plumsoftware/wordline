@@ -70,18 +70,22 @@ internal fun ReferenceStage(referenceHeight: Float = 627f, backdrop: Boolean = t
     }
 }
 
+internal val LocalReferenceFont = compositionLocalOf { Redesign.font }
+
 @Composable
 internal fun ReferenceText(text: String, modifier: Modifier = Modifier, size: Float = 20f, color: Color = PlayInk,
                            weight: FontWeight = FontWeight.Black, align: TextAlign = TextAlign.Center, maxLines: Int = Int.MAX_VALUE) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        BasicText(text,maxLines=maxLines,style=TextStyle(fontFamily=Redesign.font,color=color,fontSize=size.sp,lineHeight=(size*1.12f).sp,fontWeight=weight,textAlign=align),
+        BasicText(text,maxLines=maxLines,style=TextStyle(fontFamily=LocalReferenceFont.current,color=color,fontSize=size.sp,lineHeight=(size*1.12f).sp,fontWeight=weight,textAlign=align),
             autoSize=TextAutoSize.StepBased(minFontSize=minOf(8f,size).sp,maxFontSize=size.sp))
     }
 }
 
 @Composable
 internal fun ReferenceBack(modifier: Modifier, back: () -> Unit, icon: Int = R.drawable.game_ic_back, label: String = "Назад") {
-    PlaySurface(modifier,13.dp,onClick=back,description=label) {
+    val header = icon == R.drawable.game_ic_back || icon == R.drawable.settings_hq
+    val target = if (header) modifier.headerPress(onClick = back) else modifier
+    PlaySurface(target, 13.dp, onClick = if (header) null else back, description = label) {
         Icon(painterResource(icon),null,Modifier.fillMaxSize().padding(8.dp),tint=if(icon==R.drawable.settings_hq) Color.Unspecified else PlayInk)
     }
 }
@@ -100,14 +104,7 @@ internal fun ReferenceBalance(coins: Long, modifier: Modifier, scale: Float = 1f
 
 @Composable
 internal fun ReferenceTitle(text: String, modifier: Modifier, scale: Float, size: Float = 32f) {
-    Box(modifier) {
-        Box(Modifier.fillMaxSize().padding(horizontal=(18*scale).dp).shadow(3.dp,VictoryBannerShape)
-            .clip(VictoryBannerShape).background(Brush.verticalGradient(PlayPaper))) {
-            ReferenceText(text,Modifier.fillMaxSize().padding(horizontal=6.dp),size*scale,maxLines=1)
-        }
-        VictoryLeaves(Modifier.align(Alignment.CenterStart).size((43*scale).dp,(50*scale).dp),true)
-        VictoryLeaves(Modifier.align(Alignment.CenterEnd).size((43*scale).dp,(50*scale).dp),false)
-    }
+    TitleCard(text, modifier, size * scale)
 }
 
 @Composable
@@ -197,6 +194,39 @@ internal fun ReferenceModal(onDismiss: () -> Unit, referenceHeight: Float, botto
         }
         return
     }
+    CenteredGameDialog(onDismiss, animateAppearance) { appearance ->
+        val font=LocalDensity.current.fontScale
+        val panelHeight=(maxHeight*(referenceHeight/screenReferenceHeight)*maxOf(1f,font)).coerceAtMost(maxHeight*.94f)
+        val shape=panelShape ?: RoundedCornerShape(topStart=36.dp,topEnd=36.dp,bottomStart=if(bottom) 0.dp else 36.dp,bottomEnd=if(bottom) 0.dp else 36.dp)
+        val offset=if(bottom) 0.dp else maxHeight*verticalOffsetFraction
+        val decorationScale=maxWidth.value*widthFraction/327f
+        Box(Modifier.align(if(bottom) Alignment.BottomCenter else Alignment.Center).offset(y=offset).fillMaxWidth(widthFraction).height(panelHeight)
+            .graphicsLayer {
+                val progress=appearance
+                alpha=progress.coerceIn(0f,1f);scaleX=.90f+.10f*progress;scaleY=.90f+.10f*progress
+                translationY=(1f-progress)*24.dp.toPx()
+            }) {
+            Box(Modifier.fillMaxSize().shadow(8.dp,shape).clip(shape).background(Brush.verticalGradient(PlayPaper))
+                .pointerInput(Unit) { detectTapGestures { } }) {
+                ReferenceStage(referenceHeight,backdrop=false,content=content)
+            }
+            if(leaves) {
+                VictoryLeaves(Modifier.align(Alignment.TopStart).offset(x=(-2*decorationScale).dp,y=(-7*decorationScale).dp)
+                    .size((49*decorationScale).dp,(51*decorationScale).dp),true)
+                VictoryLeaves(Modifier.align(Alignment.TopEnd).offset(x=(2*decorationScale).dp,y=(-7*decorationScale).dp)
+                    .size((49*decorationScale).dp,(51*decorationScale).dp),false)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CenteredGameDialog(
+    onDismiss: () -> Unit,
+    animateAppearance: Boolean = false,
+    scrim: Color = Color.Black.copy(alpha = .55f),
+    content: @Composable BoxWithConstraintsScope.(Float) -> Unit,
+) {
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
         val view=LocalView.current
         val motion=animateAppearance && LocalGameMotion.current
@@ -216,29 +246,8 @@ internal fun ReferenceModal(onDismiss: () -> Unit, referenceHeight: Float, botto
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().graphicsLayer {alpha=appearance.value.coerceIn(0f,1f)}
-                .background(Color.Black.copy(alpha=.55f)).clickable(onClick=onDismiss))
-            val font=LocalDensity.current.fontScale
-            val panelHeight=(maxHeight*(referenceHeight/screenReferenceHeight)*maxOf(1f,font)).coerceAtMost(maxHeight*.94f)
-            val shape=panelShape ?: RoundedCornerShape(topStart=36.dp,topEnd=36.dp,bottomStart=if(bottom) 0.dp else 36.dp,bottomEnd=if(bottom) 0.dp else 36.dp)
-            val offset=if(bottom) 0.dp else maxHeight*verticalOffsetFraction
-            val decorationScale=maxWidth.value*widthFraction/327f
-            Box(Modifier.align(if(bottom) Alignment.BottomCenter else Alignment.Center).offset(y=offset).fillMaxWidth(widthFraction).height(panelHeight)
-                .graphicsLayer {
-                    val progress=appearance.value
-                    alpha=progress.coerceIn(0f,1f);scaleX=.90f+.10f*progress;scaleY=.90f+.10f*progress
-                    translationY=(1f-progress)*24.dp.toPx()
-                }) {
-                Box(Modifier.fillMaxSize().shadow(8.dp,shape).clip(shape).background(Brush.verticalGradient(PlayPaper))
-                    .pointerInput(Unit) { detectTapGestures { } }) {
-                    ReferenceStage(referenceHeight,backdrop=false,content=content)
-                }
-                if(leaves) {
-                    VictoryLeaves(Modifier.align(Alignment.TopStart).offset(x=(-2*decorationScale).dp,y=(-7*decorationScale).dp)
-                        .size((49*decorationScale).dp,(51*decorationScale).dp),true)
-                    VictoryLeaves(Modifier.align(Alignment.TopEnd).offset(x=(2*decorationScale).dp,y=(-7*decorationScale).dp)
-                        .size((49*decorationScale).dp,(51*decorationScale).dp),false)
-                }
-            }
+                .background(scrim).clickable(onClick=onDismiss))
+            content(appearance.value)
         }
     }
 }

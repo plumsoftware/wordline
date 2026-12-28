@@ -98,7 +98,7 @@ class AdsController(private val context: Context) {
             try {
                 val reserved=repo.reserveAd(placement,resultId,hint,target)
                 ticket=reserved
-                update("loading","Готовим видео",reserved.reward,hint=reserved.hintKind)
+                update("loading","Загрузка видео",reserved.reward,hint=reserved.hintKind)
                 val ad=withTimeout(30_000) {
                     awaitLoadingDialog()
                     val unitId=rewardedId(placement)

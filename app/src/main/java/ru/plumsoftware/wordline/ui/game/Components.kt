@@ -48,9 +48,9 @@ fun GameTheme(highContrast: Boolean, theme: String = "day", reduceMotion: Boolea
     }
 }
 @Composable
-fun Landscape(highContrast: Boolean, background: Int = 0, theme: String = "day", animate: Boolean=true, content: @Composable BoxScope.() -> Unit) {
+fun Landscape(highContrast: Boolean, background: Int = 0, theme: String = "day", animate: Boolean=true, drawScenery: Boolean=true, content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Cream)) {
-        if(!highContrast) {
+        if(drawScenery && !highContrast) {
             AnimatedScenery(Redesign.world(background.coerceIn(0,9)).background,Modifier.fillMaxSize(),contentScale=ContentScale.Crop,animate=animate)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha=.18f),Color.Transparent,Cream.copy(alpha=.93f)))))
         }
@@ -63,8 +63,9 @@ fun GameIcon(@DrawableRes icon: Int, description: String? = null, modifier: Modi
 }
 @Composable
 fun ToolButton(@DrawableRes icon: Int, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Surface(shape=CircleShape,color=MaterialTheme.colorScheme.surface,shadowElevation=2.dp) {
-        IconButton(onClick=onClick,enabled=enabled,modifier=Modifier.size(48.dp)) { GameIcon(icon,description) }
+    Surface(modifier = Modifier.headerPress(enabled = enabled, onClick = onClick),
+        shape=CircleShape,color=MaterialTheme.colorScheme.surface,shadowElevation=2.dp) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { GameIcon(icon,description) }
     }
 }
 @Composable
@@ -94,7 +95,7 @@ fun Paper(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 fun PageHeader(title: String, coins: Long? = null, back: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top=gameHeaderClearance()).padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         ToolButton(R.drawable.game_ic_back,"Назад",onClick=back)
-        Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+        TitleCard(title, Modifier.weight(1f).height(56.dp), 24f)
         if(coins!=null) Balance(coins)
     }
 }
